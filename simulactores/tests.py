@@ -103,21 +103,13 @@ class HU18AsignarEscenarioTests(BaseSprint2):
         self.assertContains(r, 'modalReemplazo')
         self.assertContains(r, 'Sí, reemplazar')
 
-    def test_el_selector_solo_ofrece_escenarios_compatibles(self):
-        self.otro_escenario(nombre='Escenario solo ECOE', tipo='Examen ECOE')
+    def test_el_admin_ya_no_asigna_escenarios_desde_la_solicitud(self):
+        """T06: el cliente envía el escenario completo; el admin solo lo revisa."""
         solicitud = self.crear_solicitud()
-        solicitud.tipo_simulacion = 'Manejo de Crisis'
-        solicitud.save()
         r = self.client.get(self.url(solicitud))
-        self.assertContains(r, 'Escenario base')                 # tipo Otro: sirve para cualquiera
-        self.assertNotContains(r, 'Escenario solo ECOE')         # de otro tipo: no se ofrece
-
-    def test_sin_escenarios_muestra_mensaje_y_opcion_de_crear(self):
-        solicitud = self.crear_solicitud()
-        Escenario.objects.all().delete()
-        r = self.client.get(self.url(solicitud))
-        self.assertContains(r, 'No hay escenarios disponibles')
-        self.assertContains(r, reverse('simulactores:crear_escenario'))
+        self.assertContains(r, 'Escenario enviado por el cliente')
+        self.assertNotContains(r, 'Asignar escenario')
+        self.assertNotContains(r, reverse('simulactores:crear_escenario'))
 
 
 class HU19CambiarEstadoTests(BaseSprint2):

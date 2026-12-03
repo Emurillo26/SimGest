@@ -57,7 +57,7 @@ MENU_LATERAL = [
     {
         'modulo': 'biblioteca_escenarios',
         'seccion': 'biblioteca_escenarios',
-        'etiqueta': 'Biblioteca de escenarios',
+        'etiqueta': 'Registro de escenarios',
         'url_name': 'simulactores:biblioteca_escenarios',
     },
 

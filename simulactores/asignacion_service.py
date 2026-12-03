@@ -7,6 +7,7 @@ from collections import namedtuple
 from datetime import date
 
 from django.db import transaction
+from django.urls import reverse
 
 from .models import Actor, Asignacion, Disponibilidad, Solicitud, TarifaActor
 from .utils import notificar, registrar_cambios
@@ -190,6 +191,7 @@ def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None):
         solicitud.cliente,
         f'Ya asignamos un actor a tu solicitud {solicitud.numero_solicitud}.',
         asunto='Actor asignado a tu simulación',
+        enlace=reverse('simulactores:detalle_solicitud', args=[solicitud.uuid]),
     )
     return asignacion
 
@@ -246,6 +248,7 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
         f'Cambiamos el actor de tu solicitud {solicitud.numero_solicitud}. '
         'Tu simulación sigue en pie con el mismo horario.',
         asunto='Cambio de actor en tu simulación',
+        enlace=reverse('simulactores:detalle_solicitud', args=[solicitud.uuid]),
     )
     return asignacion
 

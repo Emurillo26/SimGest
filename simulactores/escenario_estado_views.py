@@ -95,6 +95,7 @@ def biblioteca_escenarios_hu24_view(request):
                 or filtro_estado != Escenario.Estado.ACTIVO
             ),
             'biblioteca_vacia': not Escenario.objects.exists(),
+            'registro_clientes': Solicitud.objects.select_related('cliente', 'escuela').prefetch_related('documentos').order_by('-fecha_solicitud')[:30],
         }
     )
 

@@ -8,7 +8,7 @@
   <meta charset="UTF-8">
 
   <title>
-    Simulactores - Biblioteca de escenarios
+    Simulactores - Registro de escenarios
   </title>
 
   <link
@@ -62,22 +62,14 @@
         <div>
 
           <h1>
-            Biblioteca de escenarios
+            Registro de escenarios
           </h1>
 
           <p>
-            Consulta, filtra y gestiona los escenarios disponibles.
+            Escenarios enviados por los clientes, guardados como registro para consulta.
           </p>
 
         </div>
-
-
-        <a
-          href="{% url 'simulactores:crear_escenario' %}"
-          class="btn btn-granate btn-pildora"
-        >
-          Crear escenario
-        </a>
 
       </header>
 
@@ -122,7 +114,26 @@
       {% if biblioteca_vacia %}
 
 
-        <section class="panel-tabla">
+              <section class="panel-tabla" style="margin-bottom:18px">
+        <div class="caja-titulo" style="padding:18px 22px 0"><h2>Enviados por los clientes</h2></div>
+        {% if registro_clientes %}
+        <div class="sol-lista">
+          {% for sol in registro_clientes %}
+          <div class="sol-card" style="padding:14px 18px">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <div><strong>{{ sol.numero_solicitud }}</strong> · {{ sol.tipo_simulacion }}<div class="panel-sub">{{ sol.cliente.nombre }}{% if sol.escuela %} · {{ sol.escuela.nombre }}{% endif %} · {{ sol.fecha_evento|date:"d/m/Y" }}</div></div>
+              <a href="{% url 'simulactores:solicitud_admin_detalle' sol.uuid %}" class="btn btn-sm btn-claro btn-pildora align-self-start">Ver solicitud</a>
+            </div>
+            <div class="mt-2 small">{% for d in sol.documentos.all %}<a href="{{ d.archivo.url }}" target="_blank" rel="noopener" class="me-3">{{ d.nombre_original }}</a>{% empty %}<span class="text-muted">Sin documentos</span>{% endfor %}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="panel-sub" style="padding:0 22px 18px">Todavía no hay escenarios enviados por clientes.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel-tabla">
 
           <div class="panel-vacio">
 
@@ -131,15 +142,8 @@
             </strong>
 
             <p>
-              Crea el primero para empezar a armar la biblioteca.
+              Aquí quedarán guardados los escenarios que envíen los clientes.
             </p>
-
-            <a
-              href="{% url 'simulactores:crear_escenario' %}"
-              class="btn btn-granate btn-pildora"
-            >
-              Crear el primer escenario
-            </a>
 
           </div>
 
@@ -389,17 +393,7 @@
                     </a>
 
 
-                    {% if e.estado == 'Activo' %}
-
-                      <a
-                        href="{% url 'simulactores:editar_escenario' e.pk %}"
-                        class="btn btn-sm btn-granate btn-pildora"
-                      >
-                        Editar
-                      </a>
-
-
-                    {% else %}
+                    {% if e.estado != 'Activo' %}
 
 
                       <form

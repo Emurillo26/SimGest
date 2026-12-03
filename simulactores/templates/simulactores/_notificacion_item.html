@@ -1,4 +1,4 @@
-<li class="notif-item{% if not notificacion.leido %} no-leida{% endif %}">
+<li class="notif-item position-relative{% if not notificacion.leido %} no-leida{% endif %}"{% if notificacion.enlace %} style="cursor:pointer"{% endif %}>
   <span class="notif-icono" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
   </span>
@@ -11,10 +11,10 @@
   </div>
   <div class="notif-acciones">
     {% if notificacion.enlace %}
-      <a href="{% url 'simulactores:abrir_notificacion' notificacion.id_notificacion %}" class="btn btn-sm btn-granate btn-pildora">Abrir</a>
+      <a href="{% url 'simulactores:abrir_notificacion' notificacion.id_notificacion %}" class="btn btn-sm btn-granate btn-pildora stretched-link">Abrir</a>
     {% endif %}
     {% if not notificacion.leido %}
-    <form method="post" action="{% url 'simulactores:marcar_notificacion_leida' notificacion.id_notificacion %}">
+    <form method="post" style="position:relative;z-index:2" action="{% url 'simulactores:marcar_notificacion_leida' notificacion.id_notificacion %}">
       {% csrf_token %}
       <button type="submit" class="btn btn-sm btn-ver">Marcar como leída</button>
     </form>
