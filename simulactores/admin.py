@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import (
     Usuario, Rol, Bitacora, HistorialAcceso, Habilidad, Actor, TarifaActor,
     Disponibilidad, Categoria, Escenario, Solicitud, Asignacion, Pago,
-    Notificacion,
+    Notificacion, Escuela, SolicitudDocumento,
 )
 
 
@@ -113,3 +113,15 @@ class PagoAdmin(admin.ModelAdmin):
 @admin.register(Notificacion)
 class NotificacionAdmin(admin.ModelAdmin):
     list_display = ('id_notificacion', 'usuario', 'mensaje', 'fecha', 'leido')
+
+
+@admin.register(Escuela)
+class EscuelaAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nombre', 'activa')
+    list_editable = ('activa',)
+    search_fields = ('nombre',)
+
+
+@admin.register(SolicitudDocumento)
+class SolicitudDocumentoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'solicitud', 'nombre_original', 'subido')

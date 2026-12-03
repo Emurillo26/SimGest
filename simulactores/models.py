@@ -279,6 +279,19 @@ class TarifaModalidad(models.Model):
         return tarifa.monto_hora if tarifa else None
 
 
+class Escuela(models.Model):
+    """Escuela o facultad que solicita la simulación. La lista es fija, pero el administrador puede ampliarla."""
+    nombre = models.CharField(max_length=120, unique=True)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'escuela'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
 class Solicitud(models.Model):
 
     class Estado(models.TextChoices):
@@ -320,6 +333,10 @@ class Solicitud(models.Model):
     tipo_simulacion = models.CharField(max_length=30, choices=TipoSimulacion.choices)
     cantidad_interpretes = models.IntegerField(default=1)
     modalidad = models.CharField(max_length=20, choices=Modalidad.choices, default=Modalidad.PRESENCIAL)
+    escuela = models.ForeignKey(
+        'Escuela', on_delete=models.PROTECT, db_column='id_escuela',
+        null=True, blank=True, related_name='solicitudes',
+    )
     # Tarifa por hora vigente al crear la solicitud; así un cambio de precio no altera pagos ya calculados.
     tarifa_hora = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     estado = models.CharField(max_length=30, choices=Estado.choices, default=Estado.PENDIENTE)
@@ -385,6 +402,21 @@ class Solicitud(models.Model):
             and not self.plazo_aprobacion_vencido()
         )
 
+
+
+class SolicitudDocumento(models.Model):
+    """Documento que el cliente adjunta a su solicitud (guion, descripción del escenario, etc.)."""
+    solicitud = models.ForeignKey(Solicitud, on_delete=models.CASCADE, related_name='documentos')
+    archivo = models.FileField(upload_to='solicitudes/%Y/%m/')
+    nombre_original = models.CharField(max_length=255)
+    subido = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'solicitud_documento'
+        ordering = ['id']
+
+    def __str__(self):
+        return self.nombre_original
 
 
 class Asignacion(models.Model):

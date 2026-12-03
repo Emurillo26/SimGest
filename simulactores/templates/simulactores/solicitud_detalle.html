@@ -34,10 +34,20 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg><dt>Fecha del evento</dt><dd>{{ solicitud.fecha_evento|date:"d/m/Y" }}</dd>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><dt>Horario</dt><dd>{{ solicitud.hora_inicio|time:"H:i" }} - {{ solicitud.hora_fin|time:"H:i" }}</dd>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 10-13 0C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg><dt>Ubicación</dt><dd>{{ solicitud.ubicacion|default:"Por definir" }}</dd>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.2 3-4.9 6-4.9s5.4 1.7 6 4.9"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17 14.8c2.2.2 3.7 1.6 4.2 4"/></svg><dt>Intérpretes</dt><dd>{{ solicitud.cantidad_interpretes }}</dd>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.2 3-4.9 6-4.9s5.4 1.7 6 4.9"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17 14.8c2.2.2 3.7 1.6 4.2 4"/></svg><dt>Escuela</dt><dd>{{ solicitud.escuela.nombre|default:"—" }}</dd>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.2 3-4.9 6-4.9s5.4 1.7 6 4.9"/></svg><dt>Intérpretes</dt><dd>{{ solicitud.cantidad_interpretes }}</dd>
               {% if solicitud.observaciones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z"/><path d="M14 3.5V8h4M9 13h6M9 16.5h4"/></svg><dt>Observaciones</dt><dd>{{ solicitud.observaciones }}</dd>{% endif %}
             </dl>
           </section>
+
+          {% if solicitud.documentos.all %}
+          <section class="caja">
+            <div class="caja-titulo"><h2>Documentos adjuntos</h2></div>
+            <ul class="mb-0 ps-3">
+              {% for d in solicitud.documentos.all %}<li><a href="{{ d.archivo.url }}" target="_blank" rel="noopener">{{ d.nombre_original }}</a></li>{% endfor %}
+            </ul>
+          </section>
+          {% endif %}
 
           {% if solicitud.escenario and solicitud.estado != 'Pendiente' %}
             <section class="caja">

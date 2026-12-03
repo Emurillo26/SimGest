@@ -24,7 +24,7 @@ from .forms import (
 )
 from .models import (
     Actor, Asignacion, Bitacora, Categoria, Escenario, HistorialAcceso, Pago, Rol,
-    Solicitud, TipoSimulacion, Usuario,
+    Solicitud, SolicitudDocumento, TipoSimulacion, Usuario,
 )
 from . import asignacion_service
 from .actor_propio import PerfilActorForm, valores_actor
@@ -35,6 +35,17 @@ from .utils import notificar, registrar_cambios
 # Token firmado para el enlace de confirmación de correo (sin migraciones nuevas)
 _signer = TimestampSigner()
 CONFIRMACION_MAX_AGE = 60 * 60 * 48  # 48 horas
+
+
+
+def _enlace_cliente(solicitud):
+    """Destino de una notificación para el cliente: el detalle de su solicitud."""
+    return reverse('simulactores:detalle_solicitud', args=[solicitud.uuid])
+
+
+def _enlace_admin(solicitud):
+    """Destino de una notificación para el administrador: la gestión de la solicitud."""
+    return reverse('simulactores:solicitud_admin_detalle', args=[solicitud.uuid])
 
 
 def _ip_del_request(request):
@@ -609,6 +620,7 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
                     solicitud.cliente,
                     f'Cambiamos el escenario propuesto para tu solicitud {solicitud.numero_solicitud}. Revisa el nuevo y apruébalo o recházalo.',
                     asunto='Escenario actualizado en Simulactores',
+                    enlace=_enlace_cliente(solicitud),
                 )
                 messages.success(request, 'Escenario reemplazado correctamente. El cliente fue notificado.')
             else:
@@ -616,6 +628,7 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
                     solicitud.cliente,
                     f'Te propusimos un escenario para tu solicitud {solicitud.numero_solicitud}. Revísalo y apruébalo o recházalo.',
                     asunto='Escenario propuesto en Simulactores',
+                    enlace=_enlace_cliente(solicitud),
                 )
                 messages.success(request, 'Escenario asignado correctamente. El cliente fue notificado.')
             return redirect('simulactores:solicitud_admin_detalle', solicitud_uuid=solicitud.uuid)
@@ -687,10 +700,6 @@ def cambiar_estado_solicitud_view(request, solicitud_uuid):
         messages.error(request, 'Para cancelar la solicitud debes escribir el motivo de la cancelación.')
         return destino
 
-    if nuevo_estado in (Solicitud.Estado.EN_REVISION, Solicitud.Estado.APROBADA) and not solicitud.escenario_id:
-        messages.error(request, 'Primero propón un escenario: sin escenario la solicitud no puede pasar a ese estado.')
-        return destino
-
     actores_a_avisar = []
     with transaction.atomic():
         solicitud.estado = nuevo_estado
@@ -736,7 +745,7 @@ def cambiar_estado_solicitud_view(request, solicitud_uuid):
             f'«{estado_anterior}» a «{nuevo_estado}».'
         )
         asunto = 'Tu solicitud cambió de estado en Simulactores'
-    notificar(solicitud.cliente, mensaje, asunto=asunto)
+    notificar(solicitud.cliente, mensaje, asunto=asunto, enlace=_enlace_cliente(solicitud))
     for usuario_actor in actores_a_avisar:
         notificar(
             usuario_actor,
@@ -928,11 +937,13 @@ def historial_solicitudes_view(request):
 def crear_solicitud_view(request):
 
     if request.method == 'POST':
-        form = SolicitudForm(request.POST, cliente=request.user)
+        form = SolicitudForm(request.POST, request.FILES, cliente=request.user)
         if form.is_valid():
             solicitud = form.save(commit=False)
             solicitud.cliente = request.user
             solicitud.save()
+            for archivo in form.cleaned_data['documentos']:
+                SolicitudDocumento.objects.create(solicitud=solicitud, archivo=archivo, nombre_original=archivo.name[:255])
 
             registrar_cambios(
                 request.user, 'Creación de solicitud',
@@ -943,6 +954,7 @@ def crear_solicitud_view(request):
                 request.user,
                 f'Tu solicitud {solicitud.numero_solicitud} fue registrada y está Pendiente de revisión.',
                 asunto='Solicitud registrada en Simulactores',
+                enlace=_enlace_cliente(solicitud),
             )
 
             for admin_usuario in Usuario.objects.filter(rol__nombre='Administrador', estado='Activo'):
@@ -950,6 +962,7 @@ def crear_solicitud_view(request):
                     admin_usuario,
                     f'Hay una nueva solicitud {solicitud.numero_solicitud} pendiente de revisión.',
                     asunto='Nueva solicitud en Simulactores',
+                    enlace=_enlace_admin(solicitud),
                 )
 
             messages.success(request, f'Solicitud {solicitud.numero_solicitud} creada correctamente.')
@@ -1006,12 +1019,14 @@ def aprobar_escenario_view(request, solicitud_uuid):
         request.user,
         f'Tu solicitud {solicitud.numero_solicitud} quedó aprobada. En breve te asignaremos un actor y te avisaremos.',
         asunto='Tu solicitud fue aprobada en Simulactores',
+        enlace=_enlace_cliente(solicitud),
     )
     for admin_usuario in Usuario.objects.filter(rol__nombre='Administrador', estado='Activo'):
         notificar(
             admin_usuario,
             f'El cliente aprobó el escenario propuesto para la solicitud {solicitud.numero_solicitud}.',
             asunto='Escenario aprobado en Simulactores',
+            enlace=_enlace_admin(solicitud),
         )
     messages.success(request, 'Escenario aprobado correctamente.')
     return redirect('simulactores:detalle_solicitud', solicitud_uuid=solicitud.uuid)
@@ -1053,6 +1068,7 @@ def rechazar_escenario_view(request, solicitud_uuid):
                     admin_usuario,
                     f'El cliente rechazó el escenario propuesto para la solicitud {solicitud.numero_solicitud}: {solicitud.comentario_rechazo}',
                     asunto='Escenario rechazado en Simulactores',
+                    enlace=_enlace_admin(solicitud),
                 )
             messages.success(request, 'Escenario rechazado. La solicitud vuelve a estar Pendiente de reasignación.')
             return redirect('simulactores:detalle_solicitud', solicitud_uuid=solicitud.uuid)
@@ -1096,12 +1112,14 @@ def cancelar_solicitud_view(request, solicitud_uuid):
                 request.user,
                 f'Cancelaste la solicitud {solicitud.numero_solicitud}. La fecha quedó libre nuevamente.',
                 asunto='Solicitud cancelada en Simulactores',
+                enlace=_enlace_cliente(solicitud),
             )
             for admin_usuario in Usuario.objects.filter(rol__nombre='Administrador', estado='Activo'):
                 notificar(
                     admin_usuario,
                     f'El cliente canceló la solicitud {solicitud.numero_solicitud}.',
                     asunto='Solicitud cancelada en Simulactores',
+                    enlace=_enlace_admin(solicitud),
                 )
             messages.success(request, f'Solicitud {solicitud.numero_solicitud} cancelada. La fecha queda libre nuevamente.')
             return redirect('simulactores:dashboard_cliente')

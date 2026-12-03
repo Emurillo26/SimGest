@@ -3,7 +3,7 @@ import re
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Categoria, Escenario, Solicitud, TipoSimulacion, Usuario
+from .models import Categoria, Escenario, Escuela, Solicitud, TipoSimulacion, Usuario
 
 
 class RegistroClienteForm(forms.Form):
@@ -238,18 +238,62 @@ class CambiarPasswordForm(forms.Form):
         return cleaned
 
 
+class MultipleFileInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """Campo que acepta uno o varios archivos."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault('widget', MultipleFileInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        limpiar = super().clean
+        if isinstance(data, (list, tuple)):
+            return [limpiar(d, initial) for d in data if d]
+        return [limpiar(data, initial)] if data else []
+
+
 class SolicitudForm(forms.ModelForm):
+
+    MAX_DOCUMENTOS = 10
+    MAX_MB = 10
+
+    documentos = MultipleFileField(
+        label='Documentos del escenario',
+        help_text='Sube los documentos que describen la simulación (guion, descripción, guías). Cualquier tipo de archivo; hasta 10 archivos de 10 MB.',
+        required=True,
+        error_messages={'required': 'Debes adjuntar al menos un documento.'},
+    )
+
+    def clean_documentos(self):
+        archivos = self.cleaned_data.get('documentos') or []
+        if not archivos:
+            raise forms.ValidationError('Debes adjuntar al menos un documento.')
+        if len(archivos) > self.MAX_DOCUMENTOS:
+            raise forms.ValidationError(f'Puedes adjuntar hasta {self.MAX_DOCUMENTOS} documentos.')
+        for a in archivos:
+            if a.size > self.MAX_MB * 1024 * 1024:
+                raise forms.ValidationError(f'«{a.name}» supera los {self.MAX_MB} MB.')
+        return archivos
 
     def __init__(self, *args, cliente=None, **kwargs):
         # El cliente que está creando la solicitud: el choque de horario
         # solo se revisa contra sus propias solicitudes.
         self.cliente = cliente
         super().__init__(*args, **kwargs)
+        self.fields['escuela'].queryset = Escuela.objects.filter(activa=True)
+        self.fields['escuela'].required = True
+        self.fields['escuela'].empty_label = 'Selecciona la escuela…'
+        self.fields['escuela'].error_messages['required'] = 'Selecciona la escuela que solicita la simulación.'
 
     class Meta:
         model = Solicitud
 
         fields = [
+            'escuela',
             'tipo_simulacion',
             'modalidad',
             'fecha_evento',
@@ -261,6 +305,7 @@ class SolicitudForm(forms.ModelForm):
         ]
 
         widgets = {
+            'escuela': forms.Select(attrs={'class': 'form-select'}),
             'tipo_simulacion': forms.Select(
                 attrs={
                     'class': 'form-select'
@@ -310,6 +355,7 @@ class SolicitudForm(forms.ModelForm):
         }
 
         labels = {
+            'escuela': 'Escuela',
             'tipo_simulacion': 'Tipo de simulación',
             'modalidad': 'Modalidad',
             'fecha_evento': 'Fecha del evento',

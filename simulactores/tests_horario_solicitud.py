@@ -8,14 +8,18 @@ define la disponibilidad de los actores al asignar).
 Cómo correrlas:  python manage.py test simulactores.tests_horario_solicitud
 """
 import datetime
+import tempfile
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Rol, Solicitud, Usuario
+from .models import Escuela, Rol, Solicitud, Usuario
 from .tests import BaseSprint2
 
 
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class HorarioSolicitudTests(BaseSprint2):
 
     def setUp(self):
@@ -33,6 +37,8 @@ class HorarioSolicitudTests(BaseSprint2):
             'tipo_simulacion': 'Otro', 'modalidad': 'Virtual', 'fecha_evento': self.fecha.isoformat(),
             'hora_inicio': inicio, 'hora_fin': fin, 'cantidad_interpretes': 1,
             'ubicacion': 'Sede central', 'observaciones': '',
+            'escuela': Escuela.objects.first().pk,
+            'documentos': SimpleUploadedFile('guion.txt', b'documento de prueba'),
         }
         datos.update(extra)
         return datos

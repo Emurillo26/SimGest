@@ -56,13 +56,18 @@
       <div class="sol-layout">
       <div>
       <p class="sol-aviso"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>Los campos con <b>*</b> son obligatorios.</p>
-      <form method="post" id="form-solicitud" novalidate>
+      <form method="post" id="form-solicitud" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
 
         <section class="caja paso-panel" data-paso="1">
           <h2 class="paso-titulo">Evento</h2>
           <p class="caja-sub">Cuéntanos la información general de tu evento de simulación.</p>
           <div class="grid-2">
+            <div class="span-2">
+              <label class="form-label" for="{{ form.escuela.id_for_label }}">{{ form.escuela.label }} {% if form.escuela.field.required %}*{% endif %}</label>
+              {{ form.escuela }}
+              {% for error in form.escuela.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
             <div class="span-2">
               <label class="form-label" for="{{ form.tipo_simulacion.id_for_label }}">{{ form.tipo_simulacion.label }} {% if form.tipo_simulacion.field.required %}*{% endif %}</label>
               {{ form.tipo_simulacion }}
@@ -99,7 +104,7 @@
 
         <section class="caja paso-panel" data-paso="2" hidden>
           <h2 class="paso-titulo">Escenario</h2>
-          <p class="caja-sub">El equipo propondrá un escenario según lo que necesites. Cuéntanos cuántos intérpretes requieres y el objetivo del evento.</p>
+          <p class="caja-sub">Adjunta los documentos del escenario que necesitas y cuéntanos cuántos intérpretes requieres. El equipo los revisará y te propondrá el escenario.</p>
           <div class="grid-2">
             <div class="">
               <label class="form-label" for="{{ form.cantidad_interpretes.id_for_label }}">{{ form.cantidad_interpretes.label }} {% if form.cantidad_interpretes.field.required %}*{% endif %}</label>
@@ -107,6 +112,12 @@
               {% for error in form.cantidad_interpretes.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
             </div>
             <div></div>
+            <div class="span-2">
+              <label class="form-label" for="{{ form.documentos.id_for_label }}">{{ form.documentos.label }} *</label>
+              <input type="file" name="documentos" id="{{ form.documentos.id_for_label }}" class="form-control" multiple>
+              <div class="form-text">{{ form.documentos.help_text }}</div>
+              {% for error in form.documentos.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
             <div class="span-2">
               <label class="form-label" for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }} {% if form.observaciones.field.required %}*{% endif %}</label>
               {{ form.observaciones }}
@@ -149,6 +160,7 @@
 
       <aside class="caja sol-resumen" aria-label="Resumen del evento">
         <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Resumen del evento</h2>
+        <div class="sol-fila"><div><small>Escuela</small><strong id="res-escuela">—</strong></div></div>
         <div class="sol-fila"><div><small>Tipo de simulación</small><strong id="res-tipo">—</strong></div></div>
         <div class="sol-fila"><div><small>Modalidad</small><strong id="res-modalidad">—</strong></div></div>
         <div class="sol-fila"><div><small>Fecha del evento</small><strong id="res-fecha">—</strong></div></div>
@@ -178,7 +190,7 @@
   }
   function resumen() {
     var filas = [
-      ['Tipo de simulación', 'id_tipo_simulacion'], ['Modalidad', 'id_modalidad'], ['Fecha del evento', 'id_fecha_evento'],
+      ['Escuela', 'id_escuela'], ['Tipo de simulación', 'id_tipo_simulacion'], ['Modalidad', 'id_modalidad'], ['Fecha del evento', 'id_fecha_evento'],
       ['Hora de inicio', 'id_hora_inicio'], ['Hora de fin', 'id_hora_fin'],
       ['Cantidad de intérpretes', 'id_cantidad_interpretes'], ['Ubicación', 'id_ubicacion'],
       ['Observaciones', 'id_observaciones']
@@ -191,6 +203,10 @@
       dd.textContent = texto(document.getElementById(f[1])) || '—';
       dl.appendChild(dt); dl.appendChild(dd);
     });
+    var docs = document.getElementById('id_documentos'), dt2 = document.createElement('dt'), dd2 = document.createElement('dd');
+    dt2.textContent = 'Documentos adjuntos';
+    dd2.textContent = docs && docs.files && docs.files.length ? Array.prototype.map.call(docs.files, function (a) { return a.name; }).join(', ') : '—';
+    dl.appendChild(dt2); dl.appendChild(dd2);
   }
   function ir(n) {
     actual = n;
@@ -216,6 +232,7 @@
   function minutos(h) { var p = h.split(':'); return p.length >= 2 ? Number(p[0]) * 60 + Number(p[1]) : NaN; }
   function vivo() {
     var ini = val('id_hora_inicio'), fin = val('id_hora_fin'), f = val('id_fecha_evento');
+    document.getElementById('res-escuela').textContent = val('id_escuela') || '—';
     document.getElementById('res-tipo').textContent = val('id_tipo_simulacion') || '—';
     document.getElementById('res-modalidad').textContent = val('id_modalidad') || '—';
     document.getElementById('res-fecha').textContent = f ? fechaCorta(f) : '—';
