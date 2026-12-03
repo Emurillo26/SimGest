@@ -52,6 +52,13 @@
             <label for="f-anio">Año</label>
             <input id="f-anio" name="anio" type="number" class="form-control" value="{{ filtro.anio }}">
           </div>
+          <div class="campo">
+            <label for="f-estado">Estado</label>
+            <select id="f-estado" name="estado" class="form-select">
+              <option value="">Todos</option>
+              {% for valor, nombre in estados %}<option value="{{ valor }}" {% if filtro.estado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+            </select>
+          </div>
           <div class="acciones">
             <button type="submit" class="btn btn-granate btn-pildora">Filtrar</button>
             <a href="{% url 'simulactores:pagos_admin' %}" class="btn btn-claro btn-pildora">Limpiar</a>
@@ -91,6 +98,11 @@
             </table>
           </div>
           {% include 'simulactores/_paginacion.html' %}
+        {% elif hay_filtros %}
+          <div class="panel-vacio">
+            <strong>No se encontraron registros</strong>
+            <p>Ningún pago coincide con los filtros aplicados. Prueba con otros filtros o límpialos.</p>
+          </div>
         {% else %}
           <div class="panel-vacio">
             <strong>No hay pagos registrados</strong>

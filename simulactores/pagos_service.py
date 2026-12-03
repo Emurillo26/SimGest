@@ -133,6 +133,27 @@ def reporte_mensual(mes, anio):
     }
 
 
+# --- HU-42: detalle de horas de un actor (solo lectura) ----------------------
+
+def detalle_horas_actor(actor, mes, anio):
+    filas = []
+    for asignacion in asignaciones_ejecutadas(actor, mes, anio):
+        solicitud = asignacion.solicitud
+        filas.append({
+            'asignacion': asignacion,
+            'solicitud': solicitud,
+            'inicio': asignacion.hora_inicio_real or solicitud.hora_inicio,
+            'fin': asignacion.hora_fin_real or solicitud.hora_fin,
+            'desglose': desglose_asignacion(asignacion),
+        })
+    return {
+        'filas': filas,
+        'total_horas': sum((f['desglose']['horas'] for f in filas), Decimal('0')),
+        'total_horas_pago': sum((f['desglose']['horas_pago'] for f in filas), Decimal('0')),
+        'total_monto': sum((f['desglose']['monto'] for f in filas), Decimal('0.00')),
+    }
+
+
 # --- Registro ---------------------------------------------------------------
 
 def _periodo(mes, anio):

@@ -39,6 +39,7 @@ from .pagos_views import (
     pagos_admin_view,
     registrar_pago_view,
     reporte_mensual_view,
+    detalle_horas_actor_view,
 )
 from .reporte_export_views import exportar_reporte_mensual_view
 from .password_reset_views import recuperar_contrasena_view
@@ -442,6 +443,13 @@ urlpatterns = [
         'pagos/reporte/exportar/',
         exportar_reporte_mensual_view,
         name='exportar_reporte_mensual'
+    ),
+
+    # HU-42 - Detalle de horas de un actor
+    path(
+        'pagos/reporte/actor/<int:actor_id>/',
+        detalle_horas_actor_view,
+        name='detalle_horas_actor'
     ),
 
     # ------------------------------------------------------------

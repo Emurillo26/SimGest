@@ -134,6 +134,7 @@ VISTA_A_SECCION = {
     'simulactores:anular_pago': 'pagos_actores',
     'simulactores:tarifas_modalidad': 'tarifas_modalidad',
     'simulactores:reporte_mensual_actores': 'reporte_mensual_actores',
+    'simulactores:detalle_horas_actor': 'reporte_mensual_actores',
     'simulactores:bitacora_actividad': 'bitacora_actividad',
     'simulactores:biblioteca_escenarios': 'biblioteca_escenarios',
     'simulactores:crear_escenario': 'biblioteca_escenarios',

@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from . import pagos_service as servicio
 from .models import Actor, Pago
@@ -105,6 +106,16 @@ class ReportePeriodoForm(forms.Form):
         error_messages={'required': 'Indica el año.'},
         widget=forms.NumberInput(attrs={'class': 'form-control'}),
     )
+    actor = forms.ModelChoiceField(
+        label='Actor', queryset=Actor.objects.none(), required=False, empty_label='Todos',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['actor'].queryset = (
+            Actor.objects.select_related('usuario').order_by('usuario__nombre'))
+        self.fields['actor'].label_from_instance = lambda a: a.usuario.nombre
 
 
 def _contexto_pendiente(actor, mes, anio):
@@ -136,12 +147,15 @@ def pagos_admin_view(request):
     actor_id = request.GET.get('actor', '')
     mes = request.GET.get('mes', '')
     anio = request.GET.get('anio', '')
+    estado = request.GET.get('estado', '')
     if actor_id.isdigit():
         pagos = pagos.filter(actor_id=int(actor_id))
     if mes.isdigit():
         pagos = pagos.filter(periodo_mes=int(mes))
     if anio.isdigit():
         pagos = pagos.filter(periodo_anio=int(anio))
+    if estado in Pago.Estado.values:
+        pagos = pagos.filter(estado=estado)
 
     pagos = Paginator(pagos, 10).get_page(request.GET.get('pagina'))
     return render(request, 'simulactores/pagos_admin.html', {
@@ -149,7 +163,9 @@ def pagos_admin_view(request):
         'pagina': pagos,
         'actores': Actor.objects.select_related('usuario').order_by('usuario__nombre'),
         'meses': MESES,
-        'filtro': {'actor': actor_id, 'mes': mes, 'anio': anio},
+        'estados': Pago.Estado.choices,
+        'filtro': {'actor': actor_id, 'mes': mes, 'anio': anio, 'estado': estado},
+        'hay_filtros': any([actor_id, mes, anio, estado]),
     })
 
 
@@ -275,7 +291,32 @@ def reporte_mensual_view(request):
     if generado and form.is_valid():
         resultado = servicio.reporte_mensual(form.cleaned_data['mes'], form.cleaned_data['anio'])
         resultado['mes_nombre'] = NOMBRE_MES[resultado['mes']]
+        actor = form.cleaned_data.get('actor')
+        if actor:
+            resultado['filas'] = [f for f in resultado['filas'] if f['actor'].pk == actor.pk]
+            resultado['total_horas'] = sum((f['horas'] for f in resultado['filas']), Decimal('0'))
+            resultado['total_monto'] = sum((f['monto'] for f in resultado['filas']), Decimal('0.00'))
+            resultado['hay_registros'] = bool(resultado['filas'])
+            resultado['actor'] = actor
 
     return render(request, 'simulactores/reporte_mensual.html', {
         'form': form, 'resultado': resultado, 'generado': generado,
+    })
+
+
+@require_GET
+@modulo_requerido('pagos_actores')
+def detalle_horas_actor_view(request, actor_id):
+    """HU-42: detalle de horas de un actor en el reporte mensual, solo lectura."""
+    actor = get_object_or_404(Actor.objects.select_related('usuario'), pk=actor_id)
+    form = ReportePeriodoForm(request.GET)
+    if not form.is_valid():
+        messages.error(request, 'Selecciona un período válido para ver el detalle.')
+        return redirect('simulactores:reporte_mensual_actores')
+
+    mes, anio = form.cleaned_data['mes'], form.cleaned_data['anio']
+    detalle = servicio.detalle_horas_actor(actor, mes, anio)
+    return render(request, 'simulactores/detalle_horas_actor.html', {
+        'actor': actor, 'mes': mes, 'anio': anio, 'mes_nombre': NOMBRE_MES[mes],
+        **detalle,
     })
