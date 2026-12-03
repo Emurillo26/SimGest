@@ -1168,3 +1168,17 @@ html[data-tema="oscuro"] .chip-asig.Cancelada {
   background: #461b1b;
   color: #e09595;
 }
+
+/* Reporte mensual: gráfico por semana y resumen del mes */
+html[data-tema="oscuro"] .grafico-pista,
+html[data-tema="oscuro"] .resumen-mes > div {
+  border-color: #374753;
+}
+
+html[data-tema="oscuro"] .resumen-mes > .resumen-mes-total {
+  background: #203041;
+}
+
+html[data-tema="oscuro"] .grafico-barra {
+  background: #6f9ca5;
+}

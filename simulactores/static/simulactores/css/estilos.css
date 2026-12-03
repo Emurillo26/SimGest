@@ -3314,3 +3314,102 @@ a.kpi:hover {
 .ficha-fisica + .perfil-nota {
   margin-top: 14px;
 }
+
+/* ==========================================================
+   Ajustes según las imágenes de referencia (diciembre 2026)
+   - Contenido más ancho, como en las referencias
+   - Tablas con encabezado vino en todas las pantallas
+   ========================================================== */
+.panel-contenido {
+  max-width: 1480px;
+  padding: 28px 40px 48px;
+}
+
+.panel-tabla .table thead,
+.caja-tabla .table thead {
+  --bs-table-bg: var(--vino);
+  background: var(--vino);
+}
+
+.panel-tabla .table thead th,
+.caja-tabla .table thead th {
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.panel-tabla .table thead th:first-child,
+.caja-tabla .table thead th:first-child {
+  border-top-left-radius: 0;
+}
+
+/* ---------- Reporte mensual: gráfico por semana y resumen del mes ---------- */
+.grafico-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  height: 230px;
+  padding-top: 8px;
+}
+.grafico-col {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.grafico-pista {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--linea);
+}
+.grafico-barra {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 8px 8px 0 0;
+  background: var(--celeste);
+}
+.grafico-valor {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.grafico-eti {
+  font-size: 0.8rem;
+  color: var(--gris-azul);
+}
+
+.resumen-mes {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.resumen-mes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--linea);
+}
+.resumen-mes dt {
+  font-weight: 400;
+}
+.resumen-mes dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.resumen-mes > .resumen-mes-total {
+  margin-top: 10px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(198, 218, 232, 0.45);
+}
+.resumen-mes-total dt,
+.resumen-mes-total dd {
+  font-weight: 700;
+}

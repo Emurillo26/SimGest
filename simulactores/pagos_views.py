@@ -276,6 +276,54 @@ def anular_pago_view(request, pago_id):
     return render(request, 'simulactores/pago_anular.html', {'pago': pago, 'error': error, 'motivo': motivo})
 
 
+def _resumen_reporte(resultado):
+    """Números extra para las tarjetas y el gráfico del reporte mensual.
+
+    Se calculan a partir de las filas que ya tiene el reporte (solo simulaciones
+    ejecutadas), así que respetan el filtro por actor y no cambian los totales.
+    """
+    solicitudes = {}
+    participaciones = 0
+    for fila in resultado['filas']:
+        for d in fila['detalle']:
+            participaciones += 1
+            solicitud = d['asignacion'].solicitud
+            solicitudes[solicitud.pk] = solicitud.fecha_evento
+
+    por_semana = {}
+    for fecha in solicitudes.values():
+        semana = (fecha.day - 1) // 7 + 1
+        por_semana[semana] = por_semana.get(semana, 0) + 1
+    n_semanas = max(4, max(por_semana)) if por_semana else 4
+    maximo = max(por_semana.values()) if por_semana else 0
+    semanas = [
+        {
+            'etiqueta': f'Sem. {n}',
+            'cantidad': por_semana.get(n, 0),
+            'alto': round(por_semana.get(n, 0) * 100 / maximo) if maximo else 0,
+        }
+        for n in range(1, n_semanas + 1)
+    ]
+
+    actores = [f['actor'] for f in resultado['filas']]
+    pagado = sum(
+        (p.monto_total for p in Pago.objects.filter(
+            actor__in=actores, periodo_mes=resultado['mes'],
+            periodo_anio=resultado['anio'], estado=Pago.Estado.PAGADO)),
+        Decimal('0.00'),
+    )
+    pendiente = max(resultado['total_monto'] - pagado, Decimal('0.00'))
+
+    return {
+        'simulaciones': len(solicitudes),
+        'actores': len(actores),
+        'participaciones': participaciones,
+        'pagado': pagado,
+        'pendiente': pendiente,
+        'semanas': semanas,
+    }
+
+
 @modulo_requerido('pagos_actores')
 def reporte_mensual_view(request):
 
@@ -298,6 +346,7 @@ def reporte_mensual_view(request):
             resultado['total_monto'] = sum((f['monto'] for f in resultado['filas']), Decimal('0.00'))
             resultado['hay_registros'] = bool(resultado['filas'])
             resultado['actor'] = actor
+        resultado['resumen'] = _resumen_reporte(resultado)
 
     return render(request, 'simulactores/reporte_mensual.html', {
         'form': form, 'resultado': resultado, 'generado': generado,
