@@ -1182,3 +1182,14 @@ html[data-tema="oscuro"] .resumen-mes > .resumen-mes-total {
 html[data-tema="oscuro"] .grafico-barra {
   background: #6f9ca5;
 }
+
+/* Solicitudes (admin): panel de detalle lateral */
+html[data-tema="oscuro"] .detalle-lateral {
+  background: #1a232c;
+}
+html[data-tema="oscuro"] .fila-seleccionable:hover > * {
+  background: rgba(198, 218, 232, 0.08);
+}
+html[data-tema="oscuro"] .fila-seleccionable.seleccionada > * {
+  background: #203041;
+}
