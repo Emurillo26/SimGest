@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
-  <link href=\"{% static 'simulactores/css/admin.css' %}\" rel=\"stylesheet\">
+  <link href="{% static 'simulactores/css/admin.css' %}" rel="stylesheet">
   {% include 'simulactores/_tema.html' %}
 </head>
 <body>
@@ -36,6 +36,7 @@
         {% endfor %}
       </nav>
 
+      <div class="solicitudes-layout">
       <section class="panel-tabla">
         <form method="get" class="barra-filtros">
           <input type="hidden" name="estado" value="{{ filtro_estado|default_if_none:'' }}">
@@ -59,7 +60,13 @@
             </thead>
             <tbody>
               {% for solicitud in solicitudes %}
-              <tr>
+              <tr class="fila-seleccionable" tabindex="0"
+                  data-numero="{{ solicitud.numero_solicitud }}"
+                  data-cliente="{{ solicitud.cliente.nombre }}"
+                  data-escenario="{{ solicitud.escenario.nombre|default:'Sin proponer' }}"
+                  data-fecha="{{ solicitud.fecha_evento }} · {{ solicitud.hora_inicio }} – {{ solicitud.hora_fin }}"
+                  data-actores="{{ solicitud.cantidad_interpretes }}"
+                  data-url="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}">
                 <td><span class="fw-semibold">{{ solicitud.numero_solicitud }}</span><div class="panel-sub">{{ solicitud.tipo_simulacion }}</div></td>
                 <td>
                   <div class="celda-usuario">
@@ -115,9 +122,62 @@
         {% endif %}
       </section>
 
+      {% if solicitudes %}
+      <aside class="detalle-lateral" id="detalle-lateral" aria-label="Detalle de la solicitud seleccionada" aria-live="polite">
+        <div class="detalle-lateral-cabecera">Detalle de solicitud</div>
+        <div class="detalle-lateral-cuerpo">
+          <div class="detalle-lateral-fila doble">
+            <div><small>Folio</small><strong data-campo="numero"></strong></div>
+            <div><small>Estado</small><span data-campo="estado"></span></div>
+          </div>
+          <div class="detalle-lateral-fila"><small>Cliente</small><strong data-campo="cliente"></strong></div>
+          <div class="detalle-lateral-fila"><small>Escenario</small><strong data-campo="escenario"></strong></div>
+          <div class="detalle-lateral-fila"><small>Fecha y hora del evento</small><strong data-campo="fecha"></strong></div>
+          <div class="detalle-lateral-fila"><small>Actores requeridos</small><strong data-campo="actores"></strong></div>
+          <a href="#" class="btn btn-granate btn-pildora w-100" data-campo="enlace">Ver completa</a>
+        </div>
+      </aside>
+      {% endif %}
+      </div>
+
     </main>
   </div>
 </div>
+
+<script>
+  /* Panel de detalle: se llena con los datos de la fila seleccionada (sin recargar la página) */
+  (function () {
+    var panel = document.getElementById('detalle-lateral');
+    if (!panel) return;
+    var filas = document.querySelectorAll('.fila-seleccionable');
+    function campo(n) { return panel.querySelector('[data-campo="' + n + '"]'); }
+
+    function seleccionar(fila) {
+      filas.forEach(function (f) { f.classList.toggle('seleccionada', f === fila); });
+      campo('numero').textContent = fila.dataset.numero;
+      campo('cliente').textContent = fila.dataset.cliente;
+      campo('escenario').textContent = fila.dataset.escenario;
+      campo('fecha').textContent = fila.dataset.fecha;
+      campo('actores').textContent = fila.dataset.actores;
+      campo('enlace').setAttribute('href', fila.dataset.url);
+      var origen = fila.querySelector('.estado');
+      var destino = campo('estado');
+      destino.innerHTML = '';
+      if (origen) destino.appendChild(origen.cloneNode(true));
+    }
+
+    filas.forEach(function (fila) {
+      fila.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        seleccionar(fila);
+      });
+      fila.addEventListener('keydown', function (e) {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('a')) { e.preventDefault(); seleccionar(fila); }
+      });
+    });
+    if (filas.length) seleccionar(filas[0]);
+  })();
+</script>
 
 </body>
 </html>
