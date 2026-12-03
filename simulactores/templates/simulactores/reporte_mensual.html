@@ -35,6 +35,10 @@
             {{ form.anio }}
             {% for error in form.anio.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
           </div>
+          <div class="campo">
+            <label for="id_actor">Actor</label>
+            {{ form.actor }}
+          </div>
           <div class="acciones">
             <button type="submit" class="btn btn-granate btn-pildora">Generar reporte</button>
           </div>
@@ -92,6 +96,11 @@
               </table>
             </div>
           </section>
+        {% elif resultado.actor %}
+          <div class="panel-vacio">
+            <strong>No se encontraron registros</strong>
+            <p>{{ resultado.actor.usuario.nombre }} no tiene simulaciones ejecutadas en {{ resultado.mes_nombre }} {{ resultado.anio }}.</p>
+          </div>
         {% else %}
           <div class="panel-vacio">
             <strong>Reporte sin registros</strong>
