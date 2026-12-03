@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from . import pagos_service as servicio
 from .models import Actor, Pago
@@ -278,4 +279,22 @@ def reporte_mensual_view(request):
 
     return render(request, 'simulactores/reporte_mensual.html', {
         'form': form, 'resultado': resultado, 'generado': generado,
+    })
+
+
+@require_GET
+@modulo_requerido('pagos_actores')
+def detalle_horas_actor_view(request, actor_id):
+    """HU-42: detalle de horas de un actor en el reporte mensual, solo lectura."""
+    actor = get_object_or_404(Actor.objects.select_related('usuario'), pk=actor_id)
+    form = ReportePeriodoForm(request.GET)
+    if not form.is_valid():
+        messages.error(request, 'Selecciona un período válido para ver el detalle.')
+        return redirect('simulactores:reporte_mensual_actores')
+
+    mes, anio = form.cleaned_data['mes'], form.cleaned_data['anio']
+    detalle = servicio.detalle_horas_actor(actor, mes, anio)
+    return render(request, 'simulactores/detalle_horas_actor.html', {
+        'actor': actor, 'mes': mes, 'anio': anio, 'mes_nombre': NOMBRE_MES[mes],
+        **detalle,
     })
