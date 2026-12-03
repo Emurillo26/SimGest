@@ -15,11 +15,12 @@
   {% include 'simulactores/_sidebar.html' %}
   <div class="flex-fill panel-columna">
     <main class="panel-contenido">
-      <header class="panel-encabezado">
+      <header class="panel-encabezado cabecera-pagina">
         <div>
           <h1>Usuarios y accesos</h1>
-          <p>Administra el rol y el estado de cada cuenta.</p>
+          <p>Crea cuentas y administra el rol y el estado de cada una.</p>
         </div>
+        <a href="{% url 'simulactores:crear_usuario' %}" class="btn btn-granate btn-pildora">Crear usuario</a>
       </header>
 
       {% if messages %}

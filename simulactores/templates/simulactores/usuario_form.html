@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Simulactores - Crear usuario</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'simulactores/img/logo-simulactores.svg' %}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
+  {% include 'simulactores/_tema.html' %}
+</head>
+<body>
+<div class="d-flex">
+  {% include 'simulactores/_sidebar.html' %}
+  <div class="flex-fill panel-columna">
+    <main class="panel-contenido">
+      <header class="panel-encabezado">
+        <div>
+          <a href="{% url 'simulactores:listado_usuarios' %}" class="panel-volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Usuarios y accesos</a>
+          <h1>Crear usuario</h1>
+          <p>Crea una cuenta con el rol que corresponda. La cuenta queda activa con una contraseña temporal.</p>
+        </div>
+      </header>
+
+      <section class="panel-tarjeta panel-formulario">
+        {% if form.non_field_errors %}
+          <div class="alert alert-warning py-2" role="alert">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+              {{ form.nombre }}
+              {% for error in form.nombre.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+              {{ form.email }}
+              {% for error in form.email.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.telefono.id_for_label }}">{{ form.telefono.label }}</label>
+              {{ form.telefono }}
+              {% for error in form.telefono.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.rol.id_for_label }}">{{ form.rol.label }}</label>
+              {{ form.rol }}
+              {% for error in form.rol.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+              {{ form.password }}
+              {% for error in form.password.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label" for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
+              {{ form.password2 }}
+              {% for error in form.password2.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            </div>
+          </div>
+          <div class="d-flex justify-content-between gap-2 mt-2">
+            <a href="{% url 'simulactores:listado_usuarios' %}" class="btn btn-claro btn-pildora">Cancelar</a>
+            <button type="submit" class="btn btn-granate btn-pildora">Crear usuario</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

@@ -35,6 +35,7 @@ from .notificaciones_views import (
 
 from .pagos_views import (
     anular_pago_view,
+    consulta_pendiente_view,
     editar_pago_view,
     pagos_admin_view,
     registrar_pago_view,
@@ -158,6 +159,12 @@ urlpatterns = [
         'usuarios/',
         views.listado_usuarios,
         name='listado_usuarios'
+    ),
+
+    path(
+        'usuarios/nuevo/',
+        views.crear_usuario_view,
+        name='crear_usuario'
     ),
 
     path(
@@ -404,6 +411,12 @@ urlpatterns = [
         'pagos/',
         pagos_admin_view,
         name='pagos_admin'
+    ),
+
+    path(
+        'pagos/consulta/',
+        consulta_pendiente_view,
+        name='consulta_pagos'
     ),
 
     path(
