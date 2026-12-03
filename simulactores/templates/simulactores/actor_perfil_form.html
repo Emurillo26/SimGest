@@ -10,6 +10,29 @@
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/admin.css' %}" rel="stylesheet">
   {% include 'simulactores/_tema.html' %}
+  <style>
+    .pf-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid rgba(122,36,49,.12);}
+    .pf-tab{appearance:none;border:0;background:transparent;padding:10px 16px;font-weight:600;color:#6b7a8a;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;text-decoration:none;font-size:.95rem;}
+    .pf-tab:hover{color:#7a2431;}
+    .pf-tab.activa{color:#7a2431;border-bottom-color:#7a2431;}
+    html[data-tema="oscuro"] .pf-tab{color:#b7bfc9;}
+    html[data-tema="oscuro"] .pf-tab.activa,html[data-tema="oscuro"] .pf-tab:hover{color:#f0c9cf;border-bottom-color:#f0c9cf;}
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var tabs = document.querySelectorAll('button.pf-tab');
+      var paneles = document.querySelectorAll('.pf-panel');
+      var pie = document.getElementById('pf-pie');
+      function mostrar(nombre) {
+        tabs.forEach(function (t) { t.classList.toggle('activa', t.dataset.tab === nombre); });
+        paneles.forEach(function (p) { p.hidden = p.dataset.panel !== nombre; });
+        if (pie) pie.hidden = !(nombre === 'datos' || nombre === 'habilidades');
+      }
+      tabs.forEach(function (t) { t.addEventListener('click', function () { mostrar(t.dataset.tab); }); });
+      var conError = document.querySelector('[data-panel="habilidades"] .campo-error');
+      mostrar(conError && !document.querySelector('[data-panel="datos"] .campo-error') ? 'habilidades' : 'datos');
+    });
+  </script>
 </head>
 <body>
 <div class="d-flex">
@@ -42,9 +65,16 @@
         </aside>
 
         <div class="d-flex flex-column gap-3 min-w-0">
+          <nav class="pf-tabs" role="tablist" aria-label="Secciones del perfil">
+            <button type="button" role="tab" class="pf-tab activa" data-tab="datos">Datos operativos</button>
+            <button type="button" role="tab" class="pf-tab" data-tab="habilidades">Habilidades</button>
+            <button type="button" role="tab" class="pf-tab" data-tab="fisicas">Características físicas</button>
+            <button type="button" role="tab" class="pf-tab" data-tab="disponibilidad">Disponibilidad</button>
+            <a class="pf-tab" href="{% url 'simulactores:historial_actor' actor.pk %}">Historial</a>
+          </nav>
           <form method="post" class="d-flex flex-column gap-3" novalidate>
             {% csrf_token %}
-            <section class="caja">
+            <section class="caja pf-panel" data-panel="datos">
               <div class="caja-titulo"><h2>Datos operativos</h2></div>
               <div class="grid-2">
                 <div>
@@ -65,18 +95,18 @@
               </div>
             </section>
 
-            <section class="caja">
+            <section class="caja pf-panel" data-panel="habilidades" hidden>
               <div class="caja-titulo"><h2>Habilidades del actor</h2></div>
               {% include 'simulactores/_habilidades_editor.html' with campo=form.habilidades %}
             </section>
 
-            <div class="pie-acciones">
+            <div class="pie-acciones" id="pf-pie">
               <a href="{% url 'simulactores:actores_admin' %}" class="btn-contorno">Cancelar</a>
               <button type="submit" class="btn btn-granate btn-pildora">Guardar cambios</button>
             </div>
           </form>
 
-          <section class="caja">
+          <section class="caja pf-panel" data-panel="fisicas" hidden>
             <div class="caja-titulo"><h2>Características físicas</h2></div>
             <dl class="ficha-fisica">
               {% for etiqueta, valor in fisicos %}
@@ -86,7 +116,7 @@
             <p class="perfil-nota mb-0">Las características físicas y las habilidades las completa el propio actor desde «Mi perfil»; aquí puedes corregirlas si hace falta.</p>
           </section>
 
-          <section class="caja">
+          <section class="caja pf-panel" data-panel="disponibilidad" hidden>
             <div class="caja-titulo"><h2>Disponibilidad registrada</h2></div>
             {% for b in bloques %}
               <div class="bloque-resumen">

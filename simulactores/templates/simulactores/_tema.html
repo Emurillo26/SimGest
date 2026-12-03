@@ -229,6 +229,34 @@ html[data-tema="oscuro"] .pie-panel strong { color: #e8eef2; }
   .solicitudes-layout{grid-template-columns:1fr;}
   .detalle-lateral{position:static;}
 }
+
+/* ---- Tarjetas desplegables (Solicitudes, Pagos) ---- */
+    .sol-sin-lateral{display:block !important;}
+    .sol-lista{display:flex;flex-direction:column;gap:10px;padding:4px 16px 8px;}
+    .sol-card{border:1px solid rgba(122,36,49,.12);border-left:5px solid #7a2431;border-radius:16px;background:#fff;box-shadow:0 1px 6px rgba(59,16,23,.06);transition:box-shadow .15s,transform .15s;}
+    .sol-card:hover{box-shadow:0 6px 18px rgba(59,16,23,.12);transform:translateY(-1px);}
+    .sol-card[open]{border-left-color:#c8a24a;}
+    .sol-fila{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.2fr) auto auto;align-items:center;gap:14px;padding:14px 18px;}
+    .sol-fila::-webkit-details-marker{display:none;}
+    .sol-cliente{display:flex;align-items:center;gap:12px;min-width:0;}
+    .sol-cliente-txt,.sol-folio,.sol-fecha{display:flex;flex-direction:column;min-width:0;}
+    .sol-fila strong{font-weight:700;overflow-wrap:anywhere;}
+    .sol-cliente-txt span,.sol-folio span,.sol-fecha span{color:#6b7a8a;font-size:.82rem;overflow-wrap:anywhere;}
+    .sol-acciones{display:flex;align-items:center;gap:10px;}
+    .sol-flecha{display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:rgba(198,218,232,.45);color:#7a2431;transition:transform .2s;}
+    .sol-flecha svg{width:16px;height:16px;}
+    .sol-card[open] .sol-flecha{transform:rotate(180deg);}
+    .sol-detalle{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:14px 18px 18px 18px;margin:0 12px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(198,218,232,.35),rgba(250,244,238,.7));}
+    .sol-detalle-titulo{flex:1 1 100%;font-weight:700;color:#7a2431;}
+    .sol-detalle-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 20px;margin:0;flex:1 1 400px;}
+    .sol-detalle-datos dt{font-size:.78rem;font-weight:500;color:#6b7a8a;}
+    .sol-detalle-datos dd{margin:0;font-weight:600;overflow-wrap:anywhere;}
+    @media (max-width:900px){.sol-fila{grid-template-columns:1fr 1fr;}.sol-acciones{justify-content:flex-start;}}
+    @media (max-width:560px){.sol-fila{grid-template-columns:1fr;}}
+    html[data-tema="oscuro"] .sol-card{background:#1e1a20;border-color:rgba(255,255,255,.1);}
+    html[data-tema="oscuro"] .sol-cliente-txt span,html[data-tema="oscuro"] .sol-folio span,html[data-tema="oscuro"] .sol-fecha span,html[data-tema="oscuro"] .sol-detalle-datos dt{color:#b7bfc9;}
+    html[data-tema="oscuro"] .sol-detalle{background:rgba(255,255,255,.05);}
+    html[data-tema="oscuro"] .sol-detalle-titulo{color:#f0c9cf;}
 </style>
 <link href="{% static 'simulactores/css/tema-oscuro.css' %}" rel="stylesheet">
 <script src="{% static 'simulactores/js/tema.js' %}" defer></script>
