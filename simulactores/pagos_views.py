@@ -170,6 +170,49 @@ def pagos_admin_view(request):
 
 
 @modulo_requerido('pagos_actores')
+def consulta_pendiente_view(request):
+    """Consulta del monto pendiente por actor y período, separada del registro del pago."""
+    hoy = timezone.localdate()
+    try:
+        mes = int(request.GET.get('mes') or hoy.month)
+        anio = int(request.GET.get('anio') or hoy.year)
+    except ValueError:
+        mes, anio = hoy.month, hoy.year
+    if not (1 <= mes <= 12 and ANIO_MIN <= anio <= ANIO_MAX):
+        mes, anio = hoy.month, hoy.year
+
+    actores = Actor.objects.select_related('usuario').order_by('usuario__nombre')
+    actor_id = request.GET.get('actor', '')
+    if actor_id.isdigit():
+        actores = actores.filter(pk=int(actor_id))
+    else:
+        actor_id = ''
+
+    filas = []
+    for actor in actores:
+        contexto = _contexto_pendiente(actor, mes, anio)
+        if not contexto['filas'] and not contexto['pago_existente']:
+            continue
+        pago = contexto['pago_existente']
+        if pago and pago.estado == Pago.Estado.PAGADO:
+            contexto['situacion'] = 'Pagado'
+        elif contexto['total'] > 0:
+            contexto['situacion'] = 'Pendiente'
+        else:
+            contexto['situacion'] = 'Sin pendiente'
+        filas.append(contexto)
+
+    return render(request, 'simulactores/pagos_consulta.html', {
+        'filas': filas,
+        'total_pendiente': sum((f['total'] for f in filas if f['situacion'] == 'Pendiente'), Decimal('0.00')),
+        'meses': MESES, 'mes': mes, 'anio': anio,
+        'actores': Actor.objects.select_related('usuario').order_by('usuario__nombre'),
+        'actor_id': actor_id,
+        'nombre_mes': NOMBRE_MES[mes],
+    })
+
+
+@modulo_requerido('pagos_actores')
 def registrar_pago_view(request):
     pendiente = None
 
@@ -209,7 +252,8 @@ def registrar_pago_view(request):
     else:
         hoy = timezone.localdate()
         form = PagoForm(initial={
-            'periodo_mes': hoy.month, 'periodo_anio': hoy.year, 'fecha_pago': hoy,
+            'periodo_mes': request.GET.get('mes') or hoy.month,
+            'periodo_anio': request.GET.get('anio') or hoy.year, 'fecha_pago': hoy,
             'actor': request.GET.get('actor') or None,
         })
 
