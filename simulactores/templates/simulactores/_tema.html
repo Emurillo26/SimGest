@@ -213,6 +213,22 @@ html[data-tema="oscuro"] .migas a { color: #7fc4cc; }
 html[data-tema="oscuro"] .pie-panel { background: #1a242b; border-color: #2d3a44; color: #9fb0bb; }
 html[data-tema="oscuro"] .pie-panel strong { color: #e8eef2; }
 
+
+/* ---- Solicitudes admin: tabla + panel lateral sin cortes ---- */
+.solicitudes-layout{grid-template-columns:minmax(0,1fr) 290px;}
+.solicitudes-layout .panel-tabla{min-width:0;overflow:hidden;}
+.solicitudes-layout .table-responsive{overflow:visible !important;}
+.solicitudes-layout .table{width:100%;table-layout:auto;}
+.solicitudes-layout .table th,.solicitudes-layout .table td{padding:.7rem .55rem;font-size:.88rem;}
+.solicitudes-layout .table td:nth-child(3) .fw-semibold{white-space:normal;}
+.solicitudes-layout .barra-filtros{flex-wrap:wrap;gap:8px 10px;}
+.solicitudes-layout .barra-filtros .buscador{flex:1 1 100%;min-width:0;}
+.solicitudes-layout .barra-filtros .buscador input{width:100%;min-width:0;}
+.solicitudes-layout .barra-filtros input[type=date]{flex:0 1 150px;min-width:0;}
+@media (max-width:1150px){
+  .solicitudes-layout{grid-template-columns:1fr;}
+  .detalle-lateral{position:static;}
+}
 </style>
 <link href="{% static 'simulactores/css/tema-oscuro.css' %}" rel="stylesheet">
 <script src="{% static 'simulactores/js/tema.js' %}" defer></script>
