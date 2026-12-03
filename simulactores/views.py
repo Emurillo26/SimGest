@@ -20,7 +20,7 @@ from .filtros import FiltroSolicitudesForm
 from .forms import (
     AsignarEscenarioForm, CambiarEstadoSolicitudForm, CambiarPasswordForm,
     CancelarSolicitudForm, EscenarioForm, PerfilForm, RechazarEscenarioForm,
-    RegistroClienteForm, SolicitudForm,
+    RegistroClienteForm, SolicitudForm, UsuarioAdminForm,
 )
 from .models import (
     Actor, Asignacion, Bitacora, Categoria, Escenario, HistorialAcceso, Pago, Rol,
@@ -291,6 +291,36 @@ def listado_usuarios(request):
         'filtro_estado': filtro_estado,
         'estados': Usuario.ESTADO_CHOICES,
     })
+
+
+@modulo_requerido('actualizar_rol')
+def crear_usuario_view(request):
+    """El administrador crea cuentas de cualquier rol (Cliente, Actor, Administrador, Contador)."""
+    if request.method == 'POST':
+        form = UsuarioAdminForm(request.POST)
+        if form.is_valid():
+            usuario = Usuario.objects.create_user(
+                email=form.cleaned_data['email'],
+                password=form.cleaned_data['password'],
+                nombre=form.cleaned_data['nombre'],
+                telefono=form.cleaned_data.get('telefono') or None,
+                rol=form.cleaned_data['rol'],
+                estado='Activo',
+            )
+            registrar_cambios(
+                usuario, 'Creación por administrador',
+                [('rol', None, usuario.rol.nombre), ('estado', None, usuario.estado)],
+                realizado_por=request.user, ip_origen=_ip_del_request(request),
+            )
+            messages.success(
+                request,
+                f'Cuenta creada para {usuario.nombre} con rol {usuario.rol.nombre}. '
+                'Compártele la contraseña temporal para que pueda ingresar.',
+            )
+            return redirect('simulactores:listado_usuarios')
+    else:
+        form = UsuarioAdminForm()
+    return render(request, 'simulactores/usuario_form.html', {'form': form})
 
 
 @modulo_requerido('actualizar_rol')

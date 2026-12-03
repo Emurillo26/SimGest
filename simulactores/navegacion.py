@@ -130,6 +130,7 @@ VISTA_A_SECCION = {
     'simulactores:reasignar_actor': 'gestion_solicitudes',
     'simulactores:pagos_admin': 'pagos_actores',
     'simulactores:registrar_pago': 'pagos_actores',
+    'simulactores:consulta_pagos': 'pagos_actores',
     'simulactores:editar_pago': 'pagos_actores',
     'simulactores:anular_pago': 'pagos_actores',
     'simulactores:tarifas_modalidad': 'tarifas_modalidad',

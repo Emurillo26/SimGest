@@ -3,7 +3,7 @@ import re
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Categoria, Escenario, Escuela, Solicitud, TipoSimulacion, Usuario
+from .models import Categoria, Escenario, Escuela, Rol, Solicitud, TipoSimulacion, Usuario
 
 
 class RegistroClienteForm(forms.Form):
@@ -744,3 +744,21 @@ class EscenarioForm(forms.ModelForm):
             )
 
         return escenario
+
+
+class UsuarioAdminForm(RegistroClienteForm):
+    """El administrador crea una cuenta (cualquier rol) con una contraseña temporal."""
+
+    rol = forms.ModelChoiceField(
+        queryset=Rol.objects.all().order_by('nombre'),
+        label='Rol',
+        empty_label='Selecciona el rol…',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    field_order = ['nombre', 'email', 'telefono', 'rol', 'password', 'password2']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password'].label = 'Contraseña temporal'
+        self.fields['password2'].label = 'Confirmar contraseña temporal'
