@@ -21,7 +21,7 @@
       <header class="cabecera-pagina">
         <div>
           <h1>Mi panel</h1>
-          <p>Bienvenido, <strong>{{ request.user.nombre }}</strong>. Aquí puedes consultar tus próximas simulaciones y un resumen de tu participación.</p>
+          <p>Bienvenido, <strong>{{ request.user.nombre }}</strong>. Aquí ves tus próximas simulaciones, las horas que has trabajado y lo que se te debe.</p>
         </div>
       </header>
 
@@ -29,10 +29,11 @@
         <div class="alert alert-info mb-0">Todavía no tienes un perfil de Actor completo. Contacta a un administrador para que configure correctamente tu perfil.</div>
       {% else %}
 
-        <section class="kpi-grid" aria-label="Resumen">
-          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span><div><div class="kpi-num">{{ asignadas_mes }}</div><div class="kpi-eti">Simulaciones asignadas este mes</div></div></article>
-          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><div class="kpi-num">{{ realizadas }}</div><div class="kpi-eti">Simulaciones realizadas</div></div></article>
-          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div>
+        <section class="kpi-grid" aria-label="Resumen de horas y pagos">
+          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><div class="kpi-num">{{ horas_total|floatformat:"-1" }} h</div><div class="kpi-eti">Horas trabajadas · este mes: {{ horas_mes|floatformat:"-1" }} h</div></div></article>
+          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/></svg></span><div><div class="kpi-num">₡{{ por_cobrar|floatformat:"2g" }}</div><div class="kpi-eti">Pendiente de pago (te lo deben)</div></div></article>
+          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><div class="kpi-num">₡{{ pagado|floatformat:"2g" }}</div><div class="kpi-eti">Ya pagado</div></div></article>
+          <article class="kpi"><span class="kpi-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span><div>
             {% if proxima %}<div class="kpi-num texto">{{ proxima.solicitud.fecha_evento|date:"d/m/Y" }}</div><div class="kpi-eti">Próxima simulación · {{ proxima.solicitud.hora_inicio|time:"H:i" }}</div>
             {% else %}<div class="kpi-num texto">Sin próximas</div><div class="kpi-eti">Próxima simulación</div>{% endif %}
           </div></article>

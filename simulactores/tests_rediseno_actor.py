@@ -57,3 +57,32 @@ class PortalActorRediseñoTests(BaseSprint2):
         r = self.client.post(reverse('simulactores:perfil'), {
             'nombre': 'Actor Rediseño', 'telefono': '', 'password': 'corta', 'password2': 'otra'})
         self.assertContains(r, '<details class="desplegable" open>', html=False)
+
+
+class PanelActorHorasYPagosTests(BaseSprint2):
+    """El actor ve sus horas y lo que se le debe, no solo cuántas simulaciones hizo."""
+
+    def test_muestra_horas_por_cobrar_y_pagado(self):
+        from decimal import Decimal
+        from .models import Actor, Asignacion, Pago, Usuario, Rol
+        rol_actor, _ = Rol.objects.get_or_create(nombre='Actor')
+        usuario = Usuario.objects.create_user(
+            email='actorh@t.com', password='Pass12345!', nombre='Actor Horas', rol=rol_actor, estado='Activo')
+        actor = Actor.objects.create(usuario=usuario)
+        s1 = self.crear_solicitud(estado='Completada')
+        a1 = Asignacion.objects.create(
+            solicitud=s1, actor=actor, estado='Ejecutada',
+            hora_inicio_real=s1.hora_inicio, hora_fin_real=s1.hora_fin)
+        self.client.force_login(usuario)
+        r = self.client.get(reverse('simulactores:dashboard_actor'))
+        self.assertGreater(r.context['por_cobrar'], Decimal('0'))
+        self.assertEqual(r.context['pagado'], Decimal('0.00'))
+        self.assertContains(r, 'Pendiente de pago')
+        # Al pagarse, pasa de «por cobrar» a «pagado».
+        pago = Pago.objects.create(
+            actor=actor, periodo_mes=s1.fecha_evento.month, periodo_anio=s1.fecha_evento.year,
+            monto_total=r.context['por_cobrar'], estado='Pagado')
+        pago.asignaciones.add(a1)
+        r = self.client.get(reverse('simulactores:dashboard_actor'))
+        self.assertEqual(r.context['por_cobrar'], Decimal('0.00'))
+        self.assertGreater(r.context['pagado'], Decimal('0'))

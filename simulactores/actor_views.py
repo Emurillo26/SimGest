@@ -10,7 +10,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import Actor, Asignacion, Disponibilidad, Solicitud
+from decimal import Decimal
+
+from .models import Actor, Asignacion, Disponibilidad, Pago, Solicitud
+from .pagos_service import desglose_asignacion
 from .permisos import modulo_requerido
 from .utils import notificar_administradores, registrar_cambios
 
@@ -46,6 +49,10 @@ def dashboard_actor_view(request):
 
     realizadas = 0
     del_mes = 0
+    horas_mes = Decimal('0')
+    horas_total = Decimal('0')
+    por_cobrar = Decimal('0.00')
+    pagado = Decimal('0.00')
 
     if actor:
         ahora = timezone.localtime()
@@ -60,6 +67,27 @@ def dashboard_actor_view(request):
             solicitud__fecha_evento__month=hoy.month,
         ).exclude(solicitud__estado=Solicitud.Estado.CANCELADA).count()
         hora_actual = ahora.time()
+
+        # Lo que le interesa al actor: horas trabajadas y plata (por cobrar / ya pagada).
+        ya_pagadas = set(
+            Asignacion.objects.filter(actor=actor, pagos__estado=Pago.Estado.PAGADO)
+            .values_list('pk', flat=True)
+        )
+        ejecutadas = (
+            Asignacion.objects
+            .filter(actor=actor, estado=Asignacion.Estado.EJECUTADA)
+            .select_related('solicitud', 'actor')
+        )
+        for ejecutada in ejecutadas:
+            d = desglose_asignacion(ejecutada)
+            horas_total += d['horas']
+            fecha = ejecutada.solicitud.fecha_evento
+            if fecha.year == hoy.year and fecha.month == hoy.month:
+                horas_mes += d['horas']
+            if ejecutada.pk in ya_pagadas:
+                pagado += d['monto']
+            else:
+                por_cobrar += d['monto']
 
         asignaciones = (
             Asignacion.objects
@@ -115,6 +143,10 @@ def dashboard_actor_view(request):
             'proxima': proxima,
             'realizadas': realizadas,
             'asignadas_mes': del_mes,
+            'horas_mes': horas_mes,
+            'horas_total': horas_total,
+            'por_cobrar': por_cobrar,
+            'pagado': pagado,
         }
     )
 
