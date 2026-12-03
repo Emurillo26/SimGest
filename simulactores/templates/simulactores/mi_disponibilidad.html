@@ -9,6 +9,37 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/portales.css' %}" rel="stylesheet">
+  <style>
+    .md-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .md-titulo { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; color: var(--vino-oscuro); }
+    .md-titulo svg { width: 24px; height: 24px; color: var(--vino); }
+    .md-sub { color: var(--gris-azul); font-size: .92rem; margin: 0 0 16px; }
+    .md-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .md-tipo { position: relative; display: block; padding: 14px 16px 14px 46px; border: 2px solid var(--borde-campo); border-radius: 16px; cursor: pointer; background: #fff; transition: border-color .15s, background .15s; }
+    .md-tipo input { position: absolute; opacity: 0; }
+    .md-tipo::before { content: ''; position: absolute; left: 16px; top: 18px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #9fb0bb; background: #fff; }
+    .md-tipo strong { display: block; font-size: 1rem; }
+    .md-tipo small { color: var(--gris-azul); }
+    .md-tipo.ok:has(input:checked) { border-color: #2f9e5b; background: #eaf7ef; }
+    .md-tipo.no:has(input:checked) { border-color: #c0392b; background: #fdeeee; }
+    .md-tipo:has(input:checked)::before { border: 5px solid var(--vino); }
+    .md-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .md-campos label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .md-campos input { width: 100%; padding: 9px 12px; border: 1px solid var(--borde-campo); border-radius: 12px; background: #fff; }
+    .md-nota { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: .82rem; color: var(--gris-azul); }
+    .md-previa { margin: 14px 0; padding: 12px 16px; border-radius: 12px; background: #eaf7ef; color: #1d6b3a; font-weight: 600; font-size: .95rem; }
+    .md-previa.no { background: #fdeeee; color: #a02a1e; }
+    .md-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+    .md-vs .md-caja { padding: 14px 16px; border-radius: 14px; margin-top: 12px; }
+    .md-vs .md-caja strong { display: block; margin-bottom: 2px; }
+    .md-vs .ok { background: #eaf7ef; color: #1d6b3a; } .md-vs .no { background: #fdeeee; color: #a02a1e; }
+    .md-vs p { margin: 0; font-size: .86rem; color: #3b4a53; }
+    html[data-tema="oscuro"] .md-tipo, html[data-tema="oscuro"] .md-campos input { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
+    html[data-tema="oscuro"] .md-tipo.ok:has(input:checked) { background: #17372a; } html[data-tema="oscuro"] .md-tipo.no:has(input:checked) { background: #3a1d1d; }
+    html[data-tema="oscuro"] .md-vs .ok { background: #17372a; color: #8fe0b0; } html[data-tema="oscuro"] .md-vs .no { background: #3a1d1d; color: #ffb4a9; }
+    html[data-tema="oscuro"] .md-vs p { color: #c5d1d9; } html[data-tema="oscuro"] .md-previa { background: #17372a; color: #8fe0b0; }
+    @media (max-width: 991.98px) { .md-grid, .md-campos, .md-tipos { grid-template-columns: 1fr; } }
+  </style>
   {% include 'simulactores/_tema.html' %}
 </head>
 <body>
@@ -35,54 +66,77 @@
         </div>
       {% else %}
 
-        <section class="panel-tarjeta">
-          <h2>{% if editando %}Editar bloque{% else %}Nuevo bloque{% endif %}</h2>
+        <div class="md-grid">
+        <section class="caja">
+          <h2 class="md-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>{% if editando %}Editar bloque{% else %}Agregar bloque{% endif %}</h2>
+          <p class="md-sub">Define un periodo como disponible para recibir asignaciones o como no disponible (bloqueo), por ejemplo, por compromisos personales.</p>
 
           {% if form.non_field_errors %}
             <div class="alert alert-warning py-2" role="alert">{{ form.non_field_errors.0 }}</div>
           {% endif %}
 
-          <form method="post" action="{% if editando %}{% url 'simulactores:editar_disponibilidad' editando.pk %}{% else %}{% url 'simulactores:mi_disponibilidad' %}{% endif %}">
+          <form method="post" id="form-bloque" action="{% if editando %}{% url 'simulactores:editar_disponibilidad' editando.pk %}{% else %}{% url 'simulactores:mi_disponibilidad' %}{% endif %}">
             {% csrf_token %}
-            <div class="filtros-linea">
-              <div class="campo">
+            <div class="md-tipos">
+              <label class="md-tipo ok"><input type="radio" name="tipo_bloque" value="Disponible" {% if form.tipo_bloque.value != 'Bloqueado' %}checked{% endif %}><strong>Disponible</strong><small>Podrás ser asignado en este horario.</small></label>
+              <label class="md-tipo no"><input type="radio" name="tipo_bloque" value="Bloqueado" {% if form.tipo_bloque.value == 'Bloqueado' %}checked{% endif %}><strong>No disponible</strong><small>Bloquea este horario. No recibirás asignaciones.</small></label>
+            </div>
+            <div class="md-campos">
+              <div>
                 <label for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
                 {{ form.fecha }}
                 {% for error in form.fecha.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
               </div>
-              <div class="campo">
-                <label for="{{ form.hora_inicio.id_for_label }}">{{ form.hora_inicio.label }}</label>
+              <div>
+                <label for="{{ form.hora_inicio.id_for_label }}">Inicio</label>
                 {{ form.hora_inicio }}
                 {% for error in form.hora_inicio.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
               </div>
-              <div class="campo">
-                <label for="{{ form.hora_fin.id_for_label }}">{{ form.hora_fin.label }}</label>
+              <div>
+                <label for="{{ form.hora_fin.id_for_label }}">Fin</label>
                 {{ form.hora_fin }}
                 {% for error in form.hora_fin.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
               </div>
-              {% if editando %}
-                <div class="campo">
-                  <label for="{{ form.tipo_bloque.id_for_label }}">{{ form.tipo_bloque.label }}</label>
-                  {{ form.tipo_bloque }}
-                </div>
-                <div class="acciones">
-                  <button type="submit" class="btn btn-granate btn-pildora">Guardar cambios</button>
-                  <a href="{% url 'simulactores:mi_disponibilidad' %}" class="btn btn-claro btn-pildora">Cancelar</a>
-                </div>
-              {% else %}
-                <div class="acciones">
-                  <button type="submit" name="tipo_bloque" value="Disponible" class="btn btn-granate btn-pildora">Guardar disponibilidad</button>
-                  <button type="submit" name="tipo_bloque" value="Bloqueado" class="btn btn-claro btn-pildora">Bloquear fecha</button>
-                </div>
-              {% endif %}
+            </div>
+            {% for error in form.tipo_bloque.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
+            <p class="md-nota"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>Usa formato de 24 horas (00:00–23:59).</p>
+            <div class="md-previa" id="md-previa">Vista previa: completa la fecha y las horas.</div>
+            <div class="md-acciones">
+              <button type="submit" class="btn btn-granate btn-pildora">{% if editando %}Guardar cambios{% else %}Guardar bloque{% endif %}</button>
+              {% if editando %}<a href="{% url 'simulactores:mi_disponibilidad' %}" class="btn btn-claro btn-pildora">Cancelar</a>{% else %}<a href="{% url 'simulactores:mi_disponibilidad' %}" class="btn btn-claro btn-pildora">Limpiar</a>{% endif %}
             </div>
           </form>
         </section>
 
+        <aside class="caja md-vs">
+          <h2 class="md-titulo" style="font-size:1.1rem">Disponibilidad vs. bloqueo</h2>
+          <div class="md-caja ok"><strong>Disponibilidad</strong><p>Indica los horarios en los que puedes recibir asignaciones de simulaciones.</p></div>
+          <div class="md-caja no"><strong>Bloqueo (No disponible)</strong><p>Reserva horas en las que no puedes participar (por ejemplo, clases, trabajo u otros compromisos).</p></div>
+        </aside>
+        </div>
+
+        <script>
+          (function () {
+            var f = document.getElementById('form-bloque'), box = document.getElementById('md-previa');
+            if (!f) return;
+            function v(n) { var e = f.querySelector('[name="' + n + '"]'); return e ? e.value : ''; }
+            function m(h) { var p = h.split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+            function pintar() {
+              var tipo = (f.querySelector('input[name="tipo_bloque"]:checked') || {}).value, fe = v('fecha'), i = v('hora_inicio'), z = v('hora_fin');
+              box.classList.toggle('no', tipo === 'Bloqueado');
+              if (!fe || !i || !z) { box.textContent = 'Vista previa: completa la fecha y las horas.'; return; }
+              var d = m(z) - m(i), p = fe.split('-'), txt = p[2] + '/' + p[1] + '/' + p[0] + ' · ' + i + ' – ' + z;
+              var h = d > 0 ? ' · ' + (d / 60).toFixed(d % 60 ? 1 : 0).replace('.', ',') + ' horas ' + (tipo === 'Bloqueado' ? 'bloqueadas' : 'disponibles') : '';
+              box.textContent = 'Vista previa: ' + txt + h;
+            }
+            f.addEventListener('input', pintar); f.addEventListener('change', pintar); pintar();
+          })();
+        </script>
+
         <section class="panel-tabla">
           <div class="panel-tabla-cabecera">
             <div>
-              <h2>Mis próximos bloques</h2>
+              <h2>Próximos bloques</h2>
             </div>
           </div>
 

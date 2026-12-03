@@ -9,6 +9,25 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/portales.css' %}" rel="stylesheet">
+  <style>
+    .sol-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+    .sol-aviso { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin: 0 0 16px; border-radius: 12px; background: var(--celeste, #DCEBF4); color: var(--tinta, #1d2b36); font-size: .9rem; }
+    .sol-aviso b { color: var(--vino, #7A1F33); }
+    .sol-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .sol-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--celeste, #DCEBF4); color: var(--tinta, #1d2b36); font-size: .85rem; }
+    .sol-chip svg { width: 15px; height: 15px; }
+    .sol-resumen { position: sticky; top: 16px; padding: 0; overflow: hidden; }
+    .sol-resumen h2 { margin: 0; padding: 14px 18px; font-size: 1.05rem; font-weight: 700; color: var(--vino-profundo, #5a1424); background: var(--celeste, #DCEBF4); display: flex; align-items: center; gap: 8px; }
+    .sol-resumen h2 svg { width: 18px; height: 18px; }
+    .sol-fila { display: flex; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #E3EAEF; }
+    .sol-fila:last-child { border-bottom: 0; }
+    .sol-fila svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--vino, #7A1F33); }
+    .sol-fila small { display: block; color: var(--gris-azul, #5b6f7c); font-size: .78rem; }
+    .sol-fila strong { display: block; font-size: .95rem; overflow-wrap: anywhere; }
+    html[data-tema="oscuro"] .sol-aviso, html[data-tema="oscuro"] .sol-chip, html[data-tema="oscuro"] .sol-resumen h2 { background: #26343d; color: #e8eef2; }
+    html[data-tema="oscuro"] .sol-fila { border-color: #33434d; }
+    @media (max-width: 991.98px) { .sol-layout { grid-template-columns: 1fr; } .sol-resumen { position: static; } }
+  </style>
   {% include 'simulactores/_tema.html' %}
 </head>
 <body>
@@ -34,6 +53,9 @@
         <li data-paso="4"><span>4</span>Revisión</li>
       </ol>
 
+      <div class="sol-layout">
+      <div>
+      <p class="sol-aviso"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>Los campos con <b>*</b> son obligatorios.</p>
       <form method="post" id="form-solicitud" novalidate>
         {% csrf_token %}
 
@@ -68,6 +90,10 @@
               {% for error in form.hora_fin.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
             </div>
             </div>
+          </div>
+          <div class="sol-chips">
+            <span class="sol-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Formato: 24 horas.</span>
+            <span class="sol-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9"/></svg><span id="chip-duracion">Duración: —</span></span>
           </div>
         </section>
 
@@ -119,6 +145,18 @@
           <button type="submit" class="btn btn-granate btn-pildora" id="btn-crear" hidden>Crear solicitud</button>
         </div>
       </form>
+      </div>
+
+      <aside class="caja sol-resumen" aria-label="Resumen del evento">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Resumen del evento</h2>
+        <div class="sol-fila"><div><small>Tipo de simulación</small><strong id="res-tipo">—</strong></div></div>
+        <div class="sol-fila"><div><small>Modalidad</small><strong id="res-modalidad">—</strong></div></div>
+        <div class="sol-fila"><div><small>Fecha del evento</small><strong id="res-fecha">—</strong></div></div>
+        <div class="sol-fila"><div><small>Horario</small><strong id="res-horario">—</strong></div></div>
+        <div class="sol-fila"><div><small>Intérpretes</small><strong id="res-interpretes">—</strong></div></div>
+        <div class="sol-fila"><div><small>Ubicación</small><strong id="res-ubicacion">—</strong></div></div>
+      </aside>
+      </div>
 
     </main>
   </div>
@@ -170,6 +208,28 @@
   sigue.addEventListener('click', function () { ir(Math.min(4, actual + 1)); });
   atras.addEventListener('click', function () { ir(Math.max(1, actual - 1)); });
   pasos.forEach(function (li) { li.addEventListener('click', function () { ir(Number(li.dataset.paso)); }); });
+
+
+  /* Resumen lateral y duración, en vivo mientras se llena el formulario. */
+  function val(id) { return texto(document.getElementById(id)); }
+  function fechaCorta(v) { var p = v.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : v; }
+  function minutos(h) { var p = h.split(':'); return p.length >= 2 ? Number(p[0]) * 60 + Number(p[1]) : NaN; }
+  function vivo() {
+    var ini = val('id_hora_inicio'), fin = val('id_hora_fin'), f = val('id_fecha_evento');
+    document.getElementById('res-tipo').textContent = val('id_tipo_simulacion') || '—';
+    document.getElementById('res-modalidad').textContent = val('id_modalidad') || '—';
+    document.getElementById('res-fecha').textContent = f ? fechaCorta(f) : '—';
+    document.getElementById('res-horario').textContent = (ini && fin) ? ini + ' – ' + fin : '—';
+    document.getElementById('res-interpretes').textContent = val('id_cantidad_interpretes') || '—';
+    document.getElementById('res-ubicacion').textContent = val('id_ubicacion') || '—';
+    var d = minutos(fin) - minutos(ini), chip = document.getElementById('chip-duracion');
+    if (isNaN(d) || d <= 0) { chip.textContent = 'Duración: —'; }
+    else {
+      var h = Math.floor(d / 60), m = d % 60;
+      chip.textContent = 'Duración: ' + (h ? h + (h === 1 ? ' hora' : ' horas') : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '') + '.';
+    }
+  }
+  form.addEventListener('input', vivo); form.addEventListener('change', vivo); vivo();
 
   /* Si el servidor devolvió errores, se abre el primer paso que los tenga (los valores se conservan). */
   var error = form.querySelector('.campo-error');

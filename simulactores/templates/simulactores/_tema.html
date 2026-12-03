@@ -11,5 +11,227 @@
     document.documentElement.setAttribute('data-bs-theme', tema === 'oscuro' ? 'dark' : 'light');
   })();
 </script>
+<style>
+/*
+ * Rediseño general (Sprint 4).
+ * Se carga desde _tema.html, así que llega a todas las pantallas sin tocar cada plantilla.
+ * Mantiene el granate y el menú lateral de la marca y suma el estilo de las referencias de mejora:
+ * títulos fuertes, tarjetas suaves, tablas con encabezado claro, pie con la fecha actual,
+ * pestañas y etiquetas redondeadas.
+ */
+
+:root {
+  --rd-borde: #e1e9ef;
+  --rd-sombra: 0 8px 24px rgba(59, 16, 23, 0.07);
+  --rd-sombra-suave: 0 2px 10px rgba(59, 16, 23, 0.05);
+  --rd-encabezado-tabla: #e8eff5;
+  --rd-radio: 18px;
+}
+
+/* ---------- Fondo y tipografía ---------- */
+body:not(.auth-body) {
+  background: linear-gradient(180deg, #f6f9fc 0%, #edf2f7 100%);
+  background-attachment: fixed;
+}
+
+.panel-columna {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.panel-columna > .panel-contenido { flex: 1 0 auto; width: 100%; }
+
+/* ---------- Títulos de página ---------- */
+.panel-encabezado h1,
+.cabecera-pagina h1,
+.panel-contenido > div > h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--vino-oscuro);
+}
+.panel-encabezado p,
+.cabecera-pagina p { font-size: 1rem; }
+
+.panel-contenido h2 { color: var(--vino-oscuro); font-weight: 700; }
+.banner-solicitud h2,
+.banner-solicitud p,
+.panel-bienvenida h1,
+.panel-bienvenida h2,
+.panel-bienvenida p { color: #fff; }
+
+/* Ruta de navegación (migas) */
+.migas { font-size: .85rem; color: var(--gris-azul); display: flex; gap: 8px; align-items: center; }
+.migas a { color: #1f6f78; font-weight: 600; text-decoration: none; }
+.migas a:hover { text-decoration: underline; }
+
+/* ---------- Tarjetas ---------- */
+.caja,
+.panel-tarjeta,
+.panel-tarjeta-ancha,
+.panel-tarjeta-completa,
+.panel-stat,
+.panel-tabla,
+.card,
+.kpi,
+.tarjeta-resumen {
+  border: 1px solid var(--rd-borde);
+  border-radius: var(--rd-radio);
+  box-shadow: var(--rd-sombra);
+  background-color: #fff;
+}
+.caja:hover,
+.panel-stat:hover { box-shadow: 0 12px 30px rgba(59, 16, 23, 0.10); }
+.panel-stat, .caja { transition: box-shadow .2s ease; }
+
+/* Números destacados de los paneles */
+.panel-numero, .panel-numero-grande { color: var(--vino-oscuro); font-weight: 800; }
+
+/* ---------- Tablas: encabezado claro, filas con hover ---------- */
+.panel-tabla .table thead,
+.caja-tabla .table thead,
+.table thead {
+  --bs-table-bg: var(--rd-encabezado-tabla);
+  background: var(--rd-encabezado-tabla);
+}
+.panel-tabla .table thead th,
+.caja-tabla .table thead th,
+.table thead th {
+  color: var(--tinta);
+  font-weight: 700;
+  font-size: .88rem;
+  letter-spacing: 0;
+  text-transform: none;
+  border-bottom: 0;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.panel-tabla .table thead th:first-child,
+.caja-tabla .table thead th:first-child { border-top-left-radius: 12px; }
+.panel-tabla .table thead th:last-child,
+.caja-tabla .table thead th:last-child { border-top-right-radius: 12px; }
+.table > tbody > tr { transition: background-color .15s ease; }
+.table > tbody > tr:hover > * { background-color: #f4f8fb; }
+.table > tbody > tr > td { padding-top: 14px; padding-bottom: 14px; border-color: #edf2f6; }
+
+/* ---------- Etiquetas de estado ---------- */
+.estado, .badge-estado {
+  border-radius: 999px;
+  font-weight: 700;
+  padding: 4px 12px;
+}
+
+/* ---------- Botones ---------- */
+.btn-granate, .panel-boton-vino, .auth-boton {
+  background-image: linear-gradient(180deg, #8a2b38 0%, var(--vino) 100%);
+  box-shadow: 0 6px 14px rgba(121, 36, 47, 0.28);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn-granate:hover, .panel-boton-vino:hover, .auth-boton:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(121, 36, 47, 0.34);
+}
+.btn-contorno, .btn-outline-secondary {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ---------- Campos ---------- */
+.panel-contenido .form-control,
+.panel-contenido .form-select { background-color: #fff; }
+.panel-contenido .form-control:focus,
+.panel-contenido .form-select:focus {
+  border-color: var(--vino);
+  box-shadow: 0 0 0 .2rem rgba(121, 36, 47, .12);
+}
+
+/* ---------- Pestañas y filtros en forma de píldora ---------- */
+.nav-pills .nav-link,
+.nav-tabs .nav-link { border-radius: 999px; font-weight: 600; }
+.nav-pills .nav-link.active { background: var(--celeste-claro); color: var(--vino-oscuro); }
+
+/* ---------- Menú lateral ---------- */
+.sidebar { box-shadow: 4px 0 24px rgba(59, 16, 23, 0.18); }
+.sidebar .nav-link { border-radius: 14px; transition: background-color .15s ease; }
+.sidebar .nav-link.active { box-shadow: 0 4px 12px rgba(0, 0, 0, .16); }
+
+/* ---------- Pie de página con la fecha actual ---------- */
+.pie-panel {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 40px;
+  background: #e9eff4;
+  border-top: 1px solid var(--rd-borde);
+  color: var(--gris-azul);
+  font-size: .85rem;
+}
+.pie-panel strong { color: var(--tinta); }
+.pie-panel svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; color: var(--vino); }
+@media (max-width: 768px) { .pie-panel { padding: 12px 16px; } }
+
+/* Tablas: ocupan todo el ancho y el texto se parte, sin deslizar hacia los lados */
+.caja-tabla, .panel-tabla, .caja { overflow-x: visible; }
+.table-responsive { overflow-x: visible; }
+.table { width: 100%; table-layout: auto; }
+.table td, .table th { white-space: normal; overflow-wrap: break-word; word-break: normal; padding-left: 10px; padding-right: 10px; }
+.table td:first-child, .table th:first-child { padding-left: 20px; }
+.table td:last-child, .table th:last-child { padding-right: 20px; }
+.table td .btn, .table td .estado, .table td .chip-estado { white-space: nowrap; }
+.table td.text-nowrap:not(.text-end), .table th.text-nowrap:not(.text-end) { white-space: normal !important; }
+.texto-ip { word-break: break-all; }
+
+/* ---------- Modo oscuro ---------- */
+html[data-tema="oscuro"] body:not(.auth-body) { background: linear-gradient(180deg, #141c22 0%, #10171c 100%); }
+html[data-tema="oscuro"] .caja,
+html[data-tema="oscuro"] .panel-tarjeta,
+html[data-tema="oscuro"] .panel-tarjeta-ancha,
+html[data-tema="oscuro"] .panel-tarjeta-completa,
+html[data-tema="oscuro"] .panel-stat,
+html[data-tema="oscuro"] .panel-tabla,
+html[data-tema="oscuro"] .card,
+html[data-tema="oscuro"] .kpi { border-color: #2d3a44; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+html[data-tema="oscuro"] .panel-encabezado h1,
+html[data-tema="oscuro"] .cabecera-pagina h1,
+html[data-tema="oscuro"] .panel-contenido > div > h1,
+html[data-tema="oscuro"] .panel-contenido h2,
+html[data-tema="oscuro"] .panel-numero,
+html[data-tema="oscuro"] .panel-numero-grande { color: #f1d7db; }
+html[data-tema="oscuro"] .banner-solicitud h2, html[data-tema="oscuro"] .panel-bienvenida h1, html[data-tema="oscuro"] .panel-bienvenida h2 { color: #fff; }
+html[data-tema="oscuro"] .panel-tabla .table thead,
+html[data-tema="oscuro"] .caja-tabla .table thead,
+html[data-tema="oscuro"] .table thead { --bs-table-bg: #25323b; background: #25323b; }
+html[data-tema="oscuro"] .panel-tabla .table thead th,
+html[data-tema="oscuro"] .caja-tabla .table thead th,
+html[data-tema="oscuro"] .table thead th { color: #e8eef2; }
+html[data-tema="oscuro"] .table > tbody > tr:hover > * { background-color: #1d2830; }
+html[data-tema="oscuro"] .table > tbody > tr > td { border-color: #2d3a44; }
+html[data-tema="oscuro"] .migas a { color: #7fc4cc; }
+html[data-tema="oscuro"] .pie-panel { background: #1a242b; border-color: #2d3a44; color: #9fb0bb; }
+html[data-tema="oscuro"] .pie-panel strong { color: #e8eef2; }
+
+</style>
 <link href="{% static 'simulactores/css/tema-oscuro.css' %}" rel="stylesheet">
 <script src="{% static 'simulactores/js/tema.js' %}" defer></script>
+
+<script>
+  /* Pie de página con la fecha actual (hora de Costa Rica) en todas las pantallas internas. */
+  document.addEventListener('DOMContentLoaded', function () {
+    var columna = document.querySelector('.panel-columna');
+    if (!columna || columna.querySelector('.pie-panel')) return;
+    var hoy = '';
+    try {
+      hoy = new Date().toLocaleDateString('es-CR', { timeZone: 'America/Costa_Rica', day: '2-digit', month: '2-digit', year: 'numeric' });
+    } catch (e) { hoy = new Date().toLocaleDateString(); }
+    var pie = document.createElement('footer');
+    pie.className = 'pie-panel';
+    pie.innerHTML =
+      '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="width:16px;height:16px;margin-right:6px;vertical-align:-3px"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Fecha actual: <strong></strong></span>' +
+      '<span>Simulactores · Gestión de simulaciones</span>';
+    pie.querySelector('strong').textContent = hoy;
+    columna.appendChild(pie);
+  });
+</script>

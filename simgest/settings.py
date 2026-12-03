@@ -169,7 +169,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internacionalización
 # -------------------------------------------------------------------
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-cr'
 
 TIME_ZONE = 'America/Costa_Rica'
 

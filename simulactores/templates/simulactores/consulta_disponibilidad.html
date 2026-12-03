@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -21,6 +21,20 @@
     .dia-cabecera { display: flex; justify-content: space-between; align-items: center; padding: 12px 22px; background: #f7f1f2; border-top: 1px solid #e8edf0; }
     .dia-cabecera strong { color: #2b1418; text-transform: capitalize; }
     .dia-sin-actores { padding: 12px 22px; color: #6c7a82; font-size: .9rem; }
+    .actor-mini { display: flex; align-items: center; gap: 10px; }
+    .actor-mini small { display: block; color: var(--gris-azul); font-size: .8rem; }
+    .avatar-mini { flex: 0 0 38px; height: 38px; border-radius: 50%; background: var(--celeste-claro); color: var(--vino-oscuro); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; }
+    .avatar-mini img { width: 100%; height: 100%; object-fit: cover; }
+    .chip-habilidad { display: inline-block; margin: 0 4px 4px 0; padding: 2px 10px; border-radius: 999px; background: var(--celeste-claro); color: #24505B; font-size: .78rem; }
+    .cd-fila { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 14px; align-items: end; }
+    .cd-fila label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .cd-fila input { width: 100%; padding: 9px 12px; border: 1px solid var(--borde-campo); border-radius: 12px; background: #fff; }
+    .cd-rango { display: inline-flex; gap: 6px; margin-top: 14px; padding: 6px 14px; border-radius: 999px; background: var(--celeste-claro); color: var(--vino-oscuro); font-size: .85rem; }
+    .cd-nota { display: flex; align-items: center; gap: 8px; padding: 14px 22px; color: var(--gris-azul); font-size: .88rem; }
+    .cd-disp { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #d9f1e2; color: #1d6b3a; font-weight: 700; font-size: .82rem; }
+    @media (max-width: 991.98px) { .cd-fila { grid-template-columns: 1fr 1fr; } }
+    html[data-tema="oscuro"] .cd-fila input { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
+    html[data-tema="oscuro"] .cd-disp { background: #17372a; color: #8fe0b0; }
   </style>
   {% include 'simulactores/_tema.html' %}
 </head>
@@ -36,34 +50,17 @@
         </div>
       </header>
 
-      <section class="panel-tarjeta panel-formulario">
+      <section class="caja">
         {% if form.non_field_errors %}
           <div class="alert alert-warning py-2" role="alert">{{ form.non_field_errors.0 }}</div>
         {% endif %}
         <form method="get">
-          <div class="row align-items-end">
-            <div class="col-md mb-3">
-              <label class="form-label" for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
-              {{ form.fecha }}
-              {% for error in form.fecha.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
-            </div>
-            <div class="col-md mb-3">
-              <label class="form-label" for="{{ form.fecha_hasta.id_for_label }}">{{ form.fecha_hasta.label }}</label>
-              {{ form.fecha_hasta }}
-              {% for error in form.fecha_hasta.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
-            </div>
-            <div class="col-md mb-3">
-              <label class="form-label" for="{{ form.hora_inicio.id_for_label }}">{{ form.hora_inicio.label }}</label>
-              {{ form.hora_inicio }}
-            </div>
-            <div class="col-md mb-3">
-              <label class="form-label" for="{{ form.hora_fin.id_for_label }}">{{ form.hora_fin.label }}</label>
-              {{ form.hora_fin }}
-              {% for error in form.hora_fin.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}
-            </div>
-            <div class="col-md-auto mb-3">
-              <button type="submit" class="btn btn-granate btn-pildora">Consultar</button>
-            </div>
+          <div class="cd-fila">
+            <div><label for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>{{ form.fecha }}{% for error in form.fecha.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}</div>
+            <div><label for="{{ form.fecha_hasta.id_for_label }}">{{ form.fecha_hasta.label }}</label>{{ form.fecha_hasta }}{% for error in form.fecha_hasta.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}</div>
+            <div><label for="{{ form.hora_inicio.id_for_label }}">{{ form.hora_inicio.label }}</label>{{ form.hora_inicio }}</div>
+            <div><label for="{{ form.hora_fin.id_for_label }}">{{ form.hora_fin.label }}</label>{{ form.hora_fin }}{% for error in form.hora_fin.errors %}<div class="campo-error">{{ error }}</div>{% endfor %}</div>
+            <div><button type="submit" class="btn btn-granate btn-pildora">Consultar disponibilidad</button></div>
           </div>
         </form>
         <div class="atajos">
@@ -76,7 +73,7 @@
         <section class="panel-tabla">
           <div class="panel-tabla-cabecera">
             <div>
-              <h2>Actores disponibles</h2>
+              <h2>{% if filas %}{{ filas|length }} actor{{ filas|length|pluralize:"es" }} cubr{{ filas|length|pluralize:"e,en" }} el horario{% else %}Actores disponibles{% endif %}</h2>
               <p class="text-muted mb-0">
                 {% if es_rango %}Del {{ form.cleaned_data.fecha|date:"d/m/Y" }} al {{ form.cleaned_data.fecha_hasta|date:"d/m/Y" }}{% else %}{{ form.cleaned_data.fecha|date:"d/m/Y" }}{% endif %}{% if form.cleaned_data.hora_inicio %}, de {{ form.cleaned_data.hora_inicio|time:"H:i" }} a {{ form.cleaned_data.hora_fin|time:"H:i" }}{% endif %}
                 {% if es_rango and filas %} · {{ dias_con_actores }} de {{ resultados|length }} día{{ resultados|length|pluralize }} con actores disponibles{% endif %}
@@ -121,29 +118,28 @@
                 <thead>
                   <tr>
                     <th>Actor</th>
-                    <th>Disponible</th>
+                    <th>Disponibilidad</th>
+                    <th>Horario disponible</th>
+                    <th>Habilidades</th>
                     <th>Compromisos ese día</th>
+                    <th>Acción</th>
                   </tr>
                 </thead>
                 <tbody>
                   {% for fila in filas %}
                     <tr>
                       <td>
-                        <div class="fw-semibold">{{ fila.actor.usuario.nombre }}</div>
-                        <div class="text-muted small">{{ fila.actor.usuario.email }}</div>
+                        <div class="actor-mini">{% avatar fila.actor.usuario 'avatar-mini' %}<div><strong>{{ fila.actor.usuario.nombre }}</strong><small>{{ fila.actor.usuario.email }}</small></div></div>
                       </td>
-                      <td>
-                        {% for b in fila.bloques %}<span class="chip-hora">{{ b.hora_inicio|time:"H:i" }} - {{ b.hora_fin|time:"H:i" }}</span>{% endfor %}
-                      </td>
-                      <td>
-                        {% for b in fila.bloqueos %}
-                          <div class="compromiso">Bloqueado {{ b.hora_inicio|time:"H:i" }} - {{ b.hora_fin|time:"H:i" }}</div>
-                        {% endfor %}
-                        {% for a in fila.simulaciones %}
-                          <div class="compromiso">{{ a.solicitud.numero_solicitud }}: {{ a.solicitud.hora_inicio|time:"H:i" }} - {{ a.solicitud.hora_fin|time:"H:i" }}</div>
-                        {% endfor %}
+                      <td><span class="cd-disp">Disponible</span></td>
+                      <td>{% for b in fila.bloques %}<span class="chip-hora">{{ b.hora_inicio|time:"H:i" }}–{{ b.hora_fin|time:"H:i" }}</span>{% endfor %}</td>
+                      <td style="white-space:normal">{% for h in fila.actor.habilidades.all|slice:":2" %}<span class="chip-habilidad">{{ h }}</span>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>
+                      <td style="white-space:normal">
+                        {% for b in fila.bloqueos %}<div class="compromiso">Bloqueado {{ b.hora_inicio|time:"H:i" }} - {{ b.hora_fin|time:"H:i" }}</div>{% endfor %}
+                        {% for a in fila.simulaciones %}<div class="compromiso">{{ a.solicitud.numero_solicitud }}: {{ a.solicitud.hora_inicio|time:"H:i" }} - {{ a.solicitud.hora_fin|time:"H:i" }}</div>{% endfor %}
                         {% if not fila.bloqueos and not fila.simulaciones %}<span class="text-muted">Ninguno</span>{% endif %}
                       </td>
+                      <td><a href="{% url 'simulactores:editar_perfil_actor' fila.actor.pk %}" class="btn btn-sm btn-ver">Ver ficha</a></td>
                     </tr>
                   {% endfor %}
                 </tbody>
@@ -158,6 +154,7 @@
               <p>Prueba con otras fechas u otro horario.</p>
             </div>
           {% endif %}
+          <div class="cd-nota"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>La disponibilidad no confirma una asignación.</div>
         </section>
       {% endif %}
     </main>

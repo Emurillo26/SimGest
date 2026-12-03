@@ -9,6 +9,45 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/admin.css' %}" rel="stylesheet">
+  <style>
+    /* Gestión de actores: barra de filtros arriba y actores en filas a todo el ancho */
+    .ga-encabezado { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+    .ga-contador { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--celeste-claro); color: var(--vino-oscuro); font-weight: 700; font-size: .92rem; }
+    .ga-filtros { padding: 20px 22px; }
+    .ga-barra { display: grid; grid-template-columns: repeat(2, minmax(110px, 140px)) minmax(160px, 1fr) minmax(160px, 1fr) auto; gap: 14px; align-items: end; }
+    .ga-campo label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 4px; }
+    .ga-campo input, .ga-campo select { width: 100%; padding: 8px 12px; border: 1px solid var(--borde-campo); border-radius: 12px; background: #fff; font-size: .92rem; }
+    .ga-acciones { display: flex; gap: 8px; }
+    .ga-titulo { display: block; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gris-azul); margin: 18px 0 8px; }
+    .ga-habs ul, .ga-habs > div[id] { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .ga-habs li, .ga-habs > div[id] > div { margin: 0; padding: 0; }
+    .ga-habs label { display: inline-flex; align-items: center; margin: 0; padding: 6px 14px; border: 1px solid var(--borde-campo); border-radius: 999px; font-size: .84rem; cursor: pointer; background: #fff; }
+    .ga-habs label:has(input:checked) { background: var(--vino); border-color: var(--vino); color: #fff; }
+    .ga-habs input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .ga-filtros details { margin-top: 16px; }
+    .ga-filtros details > summary { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--vino); cursor: pointer; }
+    .ga-fisicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    .ga-lista { display: flex; flex-direction: column; gap: 12px; }
+    .ga-fila { display: grid; grid-template-columns: minmax(230px, 1.1fr) 90px 120px minmax(200px, 2fr) 100px auto; gap: 18px; align-items: center; padding: 16px 22px; position: relative; overflow: hidden; }
+    .ga-fila::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: linear-gradient(180deg, var(--vino), var(--celeste)); }
+    .ga-fila.inactivo::before { background: #b8c4cc; }
+    .ga-quien { display: flex; gap: 14px; align-items: center; min-width: 0; }
+    .ga-avatar { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; background: var(--celeste-claro); color: var(--vino-oscuro); font-weight: 800; font-size: 1.15rem; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+    .ga-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .ga-nombre { font-weight: 800; font-size: 1.02rem; line-height: 1.2; color: var(--vino-oscuro); }
+    .ga-mail { color: var(--gris-azul); font-size: .82rem; overflow-wrap: anywhere; }
+    .ga-dato small { display: block; font-size: .7rem; font-weight: 700; color: var(--gris-azul); text-transform: uppercase; letter-spacing: .05em; }
+    .ga-dato span { font-weight: 600; }
+    .ga-incompleto { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; background: #fff4d6; color: #8a5a00; font-size: .72rem; font-weight: 700; }
+    .ga-botones { display: flex; gap: 8px; justify-content: flex-end; }
+    .ga-botones .btn { border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    @media (max-width: 1100px) { .ga-fila { grid-template-columns: 1fr 1fr; } .ga-botones { justify-content: flex-start; } .ga-barra { grid-template-columns: 1fr 1fr; } }
+    html[data-tema="oscuro"] .ga-campo input, html[data-tema="oscuro"] .ga-campo select, html[data-tema="oscuro"] .ga-habs label { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
+    html[data-tema="oscuro"] .ga-habs label:has(input:checked) { background: #8a2b38; border-color: #8a2b38; color: #fff; }
+    html[data-tema="oscuro"] .ga-nombre, html[data-tema="oscuro"] .ga-contador { color: #f1d7db; }
+    html[data-tema="oscuro"] .ga-avatar { background: #4a2a33; color: #ffe3e8; }
+    html[data-tema="oscuro"] .ga-mail, html[data-tema="oscuro"] .ga-dato small { color: #9fb0bb; }
+  </style>
   {% include 'simulactores/_tema.html' %}
 </head>
 <body>
@@ -16,8 +55,11 @@
   {% include 'simulactores/_sidebar.html' %}
   <div class="flex-fill panel-columna">
     <main class="panel-contenido">
-      <header class="cabecera-pagina">
-        <div><h1>Gestión de actores</h1><p>Administra el registro de actores, sus habilidades y estado.</p></div>
+      <header class="ga-encabezado">
+        <div class="cabecera-pagina"><div><h1>Gestión de actores</h1><p>Consulta perfiles, habilidades y estado de los actores.</p></div></div>
+        <span class="ga-contador">
+          {% if filtrando %}{{ pagina.paginator.count }} de {{ total_actores }} actor{{ total_actores|pluralize:"es" }}{% else %}{{ pagina.paginator.count }} actor{{ pagina.paginator.count|pluralize:"es" }}{% endif %}
+        </span>
       </header>
 
       {% if messages %}
@@ -26,88 +68,76 @@
         {% endfor %}
       {% endif %}
 
-      <section class="caja caja-tabla">
-        <form method="get" class="filtros-actores">
-          <div class="campo campo-edad">
-            <label class="etq" for="{{ filtro.edad_min.id_for_label }}">Edad desde</label>
-            {{ filtro.edad_min }}
-            {% for e in filtro.edad_min.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}
-          </div>
-          <div class="campo campo-edad">
-            <label class="etq" for="{{ filtro.edad_max.id_for_label }}">Edad hasta</label>
-            {{ filtro.edad_max }}
-            {% for e in filtro.edad_max.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}
-          </div>
-          <div class="campo">
-            <label class="etq" for="{{ filtro.genero.id_for_label }}">Género</label>
-            {{ filtro.genero }}
-          </div>
-          <div class="campo">
-            <label class="etq" for="{{ filtro.estado.id_for_label }}">Estado</label>
-            {{ filtro.estado }}
-          </div>
-          <div class="d-flex gap-2">
+      <form method="get" class="caja ga-filtros">
+        <div class="ga-barra">
+          <div class="ga-campo"><label for="{{ filtro.edad_min.id_for_label }}">Edad desde</label>{{ filtro.edad_min }}{% for e in filtro.edad_min.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
+          <div class="ga-campo"><label for="{{ filtro.edad_max.id_for_label }}">Edad hasta</label>{{ filtro.edad_max }}{% for e in filtro.edad_max.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
+          <div class="ga-campo"><label for="{{ filtro.genero.id_for_label }}">Género</label>{{ filtro.genero }}</div>
+          <div class="ga-campo"><label for="{{ filtro.estado.id_for_label }}">Estado</label>{{ filtro.estado }}</div>
+          <div class="ga-acciones">
             <button type="submit" class="btn btn-granate btn-pildora">Filtrar</button>
             <a href="{% url 'simulactores:actores_admin' %}" class="btn btn-claro btn-pildora">Limpiar</a>
           </div>
-          <div class="filtros-fisicos">
-            <div class="campo campo-edad"><label class="etq" for="{{ filtro.estatura_min.id_for_label }}">Estatura desde (cm)</label>{{ filtro.estatura_min }}{% for e in filtro.estatura_min.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
-            <div class="campo campo-edad"><label class="etq" for="{{ filtro.estatura_max.id_for_label }}">Estatura hasta (cm)</label>{{ filtro.estatura_max }}{% for e in filtro.estatura_max.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
-            <div class="campo"><label class="etq" for="{{ filtro.color_cabello.id_for_label }}">Cabello</label>{{ filtro.color_cabello }}</div>
-            <div class="campo"><label class="etq" for="{{ filtro.color_ojos.id_for_label }}">Ojos</label>{{ filtro.color_ojos }}</div>
-            <div class="campo"><label class="etq" for="{{ filtro.contextura.id_for_label }}">Contextura</label>{{ filtro.contextura }}</div>
-            <div class="campo"><label class="etq" for="{{ filtro.tono_piel.id_for_label }}">Tono de piel</label>{{ filtro.tono_piel }}</div>
-            <div class="campo"><label class="etq" for="{{ filtro.talla_ropa.id_for_label }}">Talla de ropa</label>{{ filtro.talla_ropa }}</div>
-            <div class="campo campo-edad"><label class="etq" for="{{ filtro.talla_calzado.id_for_label }}">Calzado</label>{{ filtro.talla_calzado }}{% for e in filtro.talla_calzado.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
-          </div>
-          {% if filtro.habilidades.field.queryset %}
-          <div class="filtros-habilidades">
-            <label class="etq">Habilidades (debe tener todas las marcadas)</label>
-            {{ filtro.habilidades }}
-          </div>
-          {% endif %}
-        </form>
-
-        {% if filas %}
-        <div class="table-responsive">
-          <table class="table align-middle">
-            <thead>
-              <tr><th>Actor</th><th>Edad</th><th>Género</th><th>Habilidades</th><th>Estado</th><th></th></tr>
-            </thead>
-            <tbody>
-              {% for f in filas %}
-              <tr>
-                <td>
-                  <div class="actor-mini">{% avatar f.actor.usuario 'avatar-mini' %}<div><strong>{{ f.actor.usuario.nombre }}</strong>{% if not f.completo %}<span class="chip-incompleto">Perfil incompleto</span>{% endif %}<small>{{ f.actor.usuario.email }}</small></div></div>
-                </td>
-                <td>{{ f.edad|default_if_none:"—" }}</td>
-                <td>{{ f.actor.genero|default:"—" }}</td>
-                <td>{% for h in f.habilidades %}<span class="chip-habilidad">{{ h }}</span>{% empty %}—{% endfor %}</td>
-                <td><span class="chip-estado {% if f.actor.estado == 'Activo' %}activo{% else %}inactivo{% endif %}">{{ f.actor.estado }}</span></td>
-                <td class="text-end text-nowrap">
-                  <a href="{% url 'simulactores:historial_actor' f.actor.pk %}" class="btn btn-sm btn-ver">Historial</a>
-                  <a href="{% url 'simulactores:editar_perfil_actor' f.actor.pk %}" class="btn btn-sm btn-ver">Ver ficha</a>
-                </td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
         </div>
-        <div class="tabla-pie">{% if filtrando %}{{ pagina.paginator.count }} de {{ total_actores }} actor{{ total_actores|pluralize:"es" }}{% else %}{{ pagina.paginator.count }} actor{{ pagina.paginator.count|pluralize:"es" }}{% endif %}</div>
-        {% include 'simulactores/_paginacion.html' %}
-        {% else %}
-        <div class="panel-vacio">
-          {% if filtrando %}
-            <strong>No se encontraron actores con ese perfil</strong>
-            <p>Prueba quitando algún criterio o ampliando el rango de edad.</p>
-            <a href="{% url 'simulactores:actores_admin' %}" class="btn btn-claro btn-pildora mt-3">Limpiar filtros</a>
-          {% else %}
-            <strong>Todavía no hay actores</strong>
-            <p>Crea un usuario con rol Actor y su perfil aparecerá aquí.</p>
-          {% endif %}
+
+        {% if filtro.habilidades.field.queryset %}
+        <div class="ga-habs">
+          <span class="ga-titulo">Habilidades (debe tener todas las marcadas)</span>
+          {{ filtro.habilidades }}
         </div>
         {% endif %}
+
+        <details {% if filtrando %}open{% endif %}>
+          <summary>Características físicas</summary>
+          <div class="ga-fisicos">
+            <div class="ga-campo"><label for="{{ filtro.estatura_min.id_for_label }}">Estatura desde (cm)</label>{{ filtro.estatura_min }}{% for e in filtro.estatura_min.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
+            <div class="ga-campo"><label for="{{ filtro.estatura_max.id_for_label }}">Estatura hasta (cm)</label>{{ filtro.estatura_max }}{% for e in filtro.estatura_max.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
+            <div class="ga-campo"><label for="{{ filtro.color_cabello.id_for_label }}">Cabello</label>{{ filtro.color_cabello }}</div>
+            <div class="ga-campo"><label for="{{ filtro.color_ojos.id_for_label }}">Ojos</label>{{ filtro.color_ojos }}</div>
+            <div class="ga-campo"><label for="{{ filtro.contextura.id_for_label }}">Contextura</label>{{ filtro.contextura }}</div>
+            <div class="ga-campo"><label for="{{ filtro.tono_piel.id_for_label }}">Tono de piel</label>{{ filtro.tono_piel }}</div>
+            <div class="ga-campo"><label for="{{ filtro.talla_ropa.id_for_label }}">Talla de ropa</label>{{ filtro.talla_ropa }}</div>
+            <div class="ga-campo"><label for="{{ filtro.talla_calzado.id_for_label }}">Calzado</label>{{ filtro.talla_calzado }}{% for e in filtro.talla_calzado.errors %}<div class="campo-error">{{ e }}</div>{% endfor %}</div>
+          </div>
+        </details>
+      </form>
+
+      {% if filas %}
+      <section class="ga-lista" aria-label="Actores">
+        {% for f in filas %}
+        <article class="caja ga-fila {% if f.actor.estado != 'Activo' %}inactivo{% endif %}">
+          <div class="ga-quien">
+            {% avatar f.actor.usuario 'ga-avatar' %}
+            <div>
+              <div class="ga-nombre">{{ f.actor.usuario.nombre }}</div>
+              <div class="ga-mail">{{ f.actor.usuario.email }}</div>
+              {% if not f.completo %}<span class="ga-incompleto">Perfil incompleto</span>{% endif %}
+            </div>
+          </div>
+          <div class="ga-dato"><small>Edad</small><span>{{ f.edad|default_if_none:"—" }}</span></div>
+          <div class="ga-dato"><small>Género</small><span>{{ f.actor.genero|default:"—" }}</span></div>
+          <div class="ga-chips">{% for h in f.habilidades %}<span class="chip-habilidad">{{ h }}</span>{% empty %}<small class="text-muted">Sin habilidades registradas</small>{% endfor %}</div>
+          <div><span class="chip-estado {% if f.actor.estado == 'Activo' %}activo{% else %}inactivo{% endif %}">{{ f.actor.estado }}</span></div>
+          <div class="ga-botones">
+            <a href="{% url 'simulactores:editar_perfil_actor' f.actor.pk %}" class="btn btn-granate btn-sm">Ver ficha</a>
+            <a href="{% url 'simulactores:historial_actor' f.actor.pk %}" class="btn btn-claro btn-sm">Historial</a>
+          </div>
+        </article>
+        {% endfor %}
       </section>
+      {% include 'simulactores/_paginacion.html' %}
+      {% else %}
+      <div class="caja panel-vacio">
+        {% if filtrando %}
+          <strong>No se encontraron actores con ese perfil</strong>
+          <p>Prueba quitando algún criterio o ampliando el rango de edad.</p>
+          <a href="{% url 'simulactores:actores_admin' %}" class="btn btn-claro btn-pildora mt-3">Limpiar filtros</a>
+        {% else %}
+          <strong>Todavía no hay actores</strong>
+          <p>Crea un usuario con rol Actor y su perfil aparecerá aquí.</p>
+        {% endif %}
+      </div>
+      {% endif %}
     </main>
   </div>
 </div>

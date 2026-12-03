@@ -118,7 +118,7 @@ class HU43CalculoPendienteTests(BasePagos):
         datos = self.datos(accion='calcular')
         r = self.client.post(self.url, datos)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'tiene ₡5000.00 pendientes')
+        self.assertContains(r, 'tiene ₡5000,00 pendientes')
         self.assertContains(r, 'value="5000.00"')
         self.assertFalse(Pago.objects.exists())
 
@@ -389,7 +389,7 @@ class HU41ReporteMensualTests(BasePagos):
         self.assertEqual(resultado['total_horas'], Decimal('2'))
         self.assertEqual(resultado['total_monto'], Decimal('10000.00'))
         self.assertContains(r, 'Actor Pago')
-        self.assertContains(r, '₡10000.00')
+        self.assertContains(r, '₡10000,00')
 
     def test_el_historial_de_tarifas_del_actor_no_cambia_el_monto(self):
         from .models import TarifaActor
