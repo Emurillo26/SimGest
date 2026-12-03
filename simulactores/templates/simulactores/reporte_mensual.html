@@ -23,6 +23,12 @@
         <a href="{% url 'simulactores:pagos_admin' %}" class="btn btn-claro btn-pildora">Volver a pagos</a>
       </header>
 
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
       <section class="panel-tarjeta">
         <form method="get" class="filtros-linea">
           <div class="campo">
@@ -42,6 +48,13 @@
       </section>
 
       {% if resultado %}
+        <div class="d-flex gap-2 my-3">
+          <a class="btn btn-claro btn-pildora"
+             href="{% url 'simulactores:exportar_reporte_mensual' %}?mes={{ resultado.mes }}&anio={{ resultado.anio }}&formato=pdf">Exportar PDF</a>
+          <a class="btn btn-claro btn-pildora"
+             href="{% url 'simulactores:exportar_reporte_mensual' %}?mes={{ resultado.mes }}&anio={{ resultado.anio }}&formato=excel">Exportar Excel</a>
+        </div>
+
         {% if resultado.hay_registros %}
           <div class="resumen-grid">
             <div class="resumen-item">

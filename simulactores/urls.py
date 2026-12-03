@@ -40,6 +40,7 @@ from .pagos_views import (
     registrar_pago_view,
     reporte_mensual_view,
 )
+from .reporte_export_views import exportar_reporte_mensual_view
 from .password_reset_views import recuperar_contrasena_view
 from .tarifas_views import tarifas_modalidad_view
 
@@ -434,6 +435,13 @@ urlpatterns = [
         'pagos/reporte/',
         reporte_mensual_view,
         name='reporte_mensual_actores'
+    ),
+
+    # Issue 45 - Exportar el reporte mensual a PDF o Excel
+    path(
+        'pagos/reporte/exportar/',
+        exportar_reporte_mensual_view,
+        name='exportar_reporte_mensual'
     ),
 
     # ------------------------------------------------------------
