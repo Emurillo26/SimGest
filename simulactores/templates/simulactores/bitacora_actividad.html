@@ -40,7 +40,7 @@
             <select name="usuario" class="form-select">
               <option value="">Todos</option>
               {% for u in usuarios %}
-                <option value="{{ u.id_usuario }}" {% if filtro_usuario == u.id_usuario|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
+                <option value="{{ u.uuid }}" {% if filtro_usuario == u.uuid|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
               {% endfor %}
             </select>
           </label>

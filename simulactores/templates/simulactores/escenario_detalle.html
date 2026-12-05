@@ -117,7 +117,7 @@
         <div class="cabecera-pagina">
           <div><h1>Detalle del escenario</h1><p>{{ escenario.nombre }}</p></div>
           <div class="cabecera-acciones">
-            <a href="{% url 'simulactores:editar_escenario' escenario.pk %}" class="btn-contorno-vino btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/></svg> Editar escenario</a>
+            <a href="{% url 'simulactores:editar_escenario' escenario.uuid %}" class="btn-contorno-vino btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19l-4 1z"/></svg> Editar escenario</a>
             {% if escenario.estado == 'Activo' %}<button type="button" class="btn btn-outline-danger btn-pildora" data-bs-toggle="modal" data-bs-target="#modalArchivar">Archivar</button>
             {% elif escenario.estado == 'Archivado' %}<button type="button" class="btn btn-outline-success btn-pildora" data-bs-toggle="modal" data-bs-target="#modalReactivar">Reactivar</button>{% endif %}
           </div>
@@ -254,7 +254,7 @@
 
         <form
           method="post"
-          action="{% url 'simulactores:archivar_escenario' escenario.pk %}"
+          action="{% url 'simulactores:archivar_escenario' escenario.uuid %}"
         >
 
           {% csrf_token %}
@@ -351,7 +351,7 @@
 
         <form
           method="post"
-          action="{% url 'simulactores:reactivar_escenario' escenario.pk %}"
+          action="{% url 'simulactores:reactivar_escenario' escenario.uuid %}"
         >
 
           {% csrf_token %}

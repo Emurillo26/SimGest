@@ -6,6 +6,7 @@ reutilizar las mismas reglas.
 from collections import namedtuple
 from datetime import date
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
 
@@ -211,14 +212,17 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
             raise AsignacionError(
                 f'No se puede reasignar: la solicitud está en estado «{solicitud.estado}».'
             )
-        anterior = solicitud.asignaciones.filter(
-            pk=asignacion_id, estado__in=ESTADOS_VIGENTES
-        ).select_related('actor__usuario').first()
+        try:
+            anterior = solicitud.asignaciones.filter(
+                uuid=asignacion_id, estado__in=ESTADOS_VIGENTES
+            ).select_related('actor__usuario').first()
+        except (ValueError, TypeError, ValidationError):
+            anterior = None
         if not anterior:
             raise AsignacionError('Selecciona el actor que quieres reemplazar.')
 
         # El actor que sale no puede volver a elegirse como su propio reemplazo.
-        if str(anterior.actor_id) == str(actor_id):
+        if str(anterior.actor.uuid) == str(actor_id):
             raise AsignacionError('Elige un actor distinto al que vas a reemplazar.')
 
         nuevo = _actor_validado(solicitud, actor_id)
@@ -256,8 +260,8 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
 def _actor_validado(solicitud, actor_id):
     """Bloquea la fila del actor y vuelve a validar su disponibilidad."""
     try:
-        actor = Actor.objects.select_for_update().select_related('usuario').get(pk=actor_id)
-    except (Actor.DoesNotExist, ValueError, TypeError):
+        actor = Actor.objects.select_for_update().select_related('usuario').get(uuid=actor_id)
+    except (Actor.DoesNotExist, ValueError, TypeError, ValidationError):
         raise AsignacionError('Selecciona un actor de la lista.')
 
     if solicitud.asignaciones.filter(actor=actor, estado__in=ESTADOS_VIGENTES).exists():

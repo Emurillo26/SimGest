@@ -13,10 +13,10 @@ from .tests import BaseSprint2
 class HU24ArchivarEscenarioTests(BaseSprint2):
 
     def url_archivar(self, escenario=None):
-        return reverse('simulactores:archivar_escenario', args=[(escenario or self.escenario).pk])
+        return reverse('simulactores:archivar_escenario', args=[(escenario or self.escenario).uuid])
 
     def url_reactivar(self, escenario=None):
-        return reverse('simulactores:reactivar_escenario', args=[(escenario or self.escenario).pk])
+        return reverse('simulactores:reactivar_escenario', args=[(escenario or self.escenario).uuid])
 
     def test_archivar_escenario_sin_solicitudes_activas(self):
         self.client.post(self.url_archivar())

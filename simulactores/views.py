@@ -1,3 +1,4 @@
+import uuid as uuid_lib
 from datetime import datetime
 from urllib.parse import urlencode
 
@@ -275,7 +276,7 @@ def listado_usuarios(request):
             Q(nombre__icontains=busqueda) | Q(email__icontains=busqueda)
         )
     if filtro_rol:
-        usuarios = usuarios.filter(rol__id_rol=filtro_rol)
+        usuarios = usuarios.filter(rol__nombre=filtro_rol)
     if filtro_estado:
         usuarios = usuarios.filter(estado=filtro_estado)
 
@@ -325,14 +326,14 @@ def crear_usuario_view(request):
 
 
 @modulo_requerido('actualizar_rol')
-def actualizar_rol(request, usuario_id):
-    usuario = get_object_or_404(Usuario, pk=usuario_id)
+def actualizar_rol(request, usuario_uuid):
+    usuario = get_object_or_404(Usuario, uuid=usuario_uuid)
 
     if request.method == 'POST':
-        nuevo_rol_id = request.POST.get('id_rol')
+        nuevo_rol = request.POST.get('rol')
         nuevo_estado = request.POST.get('estado')
 
-        rol = get_object_or_404(Rol, pk=nuevo_rol_id)
+        rol = get_object_or_404(Rol, nombre=nuevo_rol)
 
         rol_anterior = usuario.rol.nombre
         estado_anterior = usuario.estado
@@ -362,14 +363,18 @@ def bitacora_actividad_view(request):
     cambios = Bitacora.objects.select_related('usuario', 'usuario__rol', 'realizado_por').all()
 
     filtro_usuario = request.GET.get('usuario', '')
+    try:
+        uuid_lib.UUID(filtro_usuario)
+    except ValueError:
+        filtro_usuario = ''
     filtro_rol = request.GET.get('rol', '')
     filtro_tipo = request.GET.get('tipo', '')  # '' | 'acceso' | 'cambio'
     filtro_desde = request.GET.get('desde', '')
     filtro_hasta = request.GET.get('hasta', '')
 
     if filtro_usuario:
-        accesos = accesos.filter(usuario__id_usuario=filtro_usuario)
-        cambios = cambios.filter(usuario__id_usuario=filtro_usuario)
+        accesos = accesos.filter(usuario__uuid=filtro_usuario)
+        cambios = cambios.filter(usuario__uuid=filtro_usuario)
     if filtro_desde:
         accesos = accesos.filter(fecha__gte=filtro_desde)
         cambios = cambios.filter(fecha__date__gte=filtro_desde)
@@ -1177,7 +1182,7 @@ def cancelar_solicitud_view(request, solicitud_uuid):
 
 
 @modulo_requerido('biblioteca_escenarios')
-def editar_escenario_view(request, escenario_id):
+def editar_escenario_view(request, escenario_uuid):
     """HU-22: el administrador edita un escenario existente.
 
     - Cambios válidos -> 'Escenario actualizado correctamente' (criterio 1).
@@ -1186,7 +1191,7 @@ def editar_escenario_view(request, escenario_id):
       viaja en el campo oculto 'confirmar_cambio' y se valida aquí en el servidor.
     - Campo obligatorio vacío -> se resalta y no se guarda nada (criterio 3).
     """
-    escenario = get_object_or_404(Escenario, pk=escenario_id)
+    escenario = get_object_or_404(Escenario, uuid=escenario_uuid)
     estados_activos = [
         Solicitud.Estado.PENDIENTE, Solicitud.Estado.EN_REVISION,
         Solicitud.Estado.APROBADA, Solicitud.Estado.ACTOR_ASIGNADO,

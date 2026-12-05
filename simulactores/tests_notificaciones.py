@@ -135,20 +135,20 @@ class HU30BandejaTests(BaseNotificaciones):
         self.assertContains(r, 'No leída')
 
     def test_abrir_una_notificacion_la_marca_como_leida_y_redirige_al_destino(self):
-        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[self.notificacion.pk]))
+        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[self.notificacion.uuid]))
         self.notificacion.refresh_from_db()
         self.assertTrue(self.notificacion.leido)
         self.assertRedirects(r, reverse('simulactores:dashboard_actor'), fetch_redirect_response=False)
 
     def test_no_se_puede_abrir_la_notificacion_de_otra_persona(self):
         self.client.force_login(self.cliente)
-        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[self.notificacion.pk]))
+        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[self.notificacion.uuid]))
         self.assertEqual(r.status_code, 404)
         self.notificacion.refresh_from_db()
         self.assertFalse(self.notificacion.leido)
 
     def test_marcar_una_como_leida_solo_acepta_post(self):
-        url = reverse('simulactores:marcar_notificacion_leida', args=[self.notificacion.pk])
+        url = reverse('simulactores:marcar_notificacion_leida', args=[self.notificacion.uuid])
         self.assertEqual(self.client.get(url).status_code, 405)
         self.client.post(url)
         self.notificacion.refresh_from_db()
@@ -228,7 +228,7 @@ class CorreosDeMovimientosTests(BaseNotificaciones):
             actor=self.actor, fecha=self.solicitud.fecha_evento, hora_inicio=datetime.time(8),
             hora_fin=datetime.time(18), tipo_bloque='Disponible')
         mail.outbox.clear()
-        servicio.asignar_actor(self.solicitud, self.actor.pk, realizado_por=self.admin)
+        servicio.asignar_actor(self.solicitud, self.actor.uuid, realizado_por=self.admin)
         self.assertEqual([m.subject for m in self.correos_a(self.usuario_actor.email)], ['Nueva simulación asignada'])
         self.assertEqual([m.subject for m in self.correos_a(self.cliente.email)], ['Actor asignado a tu simulación'])
         for u in (self.usuario_actor, self.cliente):

@@ -111,7 +111,7 @@
                       <td class="col-monto">₡{{ fila.monto|floatformat:2 }}</td>
                       <td class="text-end">
                         <div class="d-inline-flex gap-2">
-                          <a href="{% url 'simulactores:detalle_horas_actor' fila.actor.pk %}?mes={{ resultado.mes }}&anio={{ resultado.anio }}" class="btn btn-sm btn-ver">Ver detalle</a>
+                          <a href="{% url 'simulactores:detalle_horas_actor' fila.actor.uuid %}?mes={{ resultado.mes }}&anio={{ resultado.anio }}" class="btn btn-sm btn-ver">Ver detalle</a>
                           <a href="{% url 'simulactores:registrar_pago' %}?actor={{ fila.actor.pk }}" class="btn btn-sm btn-ver">Registrar pago</a>
                         </div>
                       </td>

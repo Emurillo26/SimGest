@@ -13,7 +13,7 @@ from . import asignacion_service as servicio
 from .models import Actor, Asignacion, Bitacora, Disponibilidad, Rol, Usuario
 from .tests import BaseSprint2
 
-FECHA = datetime.date(2026, 11, 5)
+FECHA = datetime.date.today() + datetime.timedelta(days=30)
 
 
 class BaseAsignacion(BaseSprint2):
@@ -59,7 +59,7 @@ class HU39ValidarDisponibilidadTests(BaseAsignacion):
 
     def test_disponibilidad_de_otra_fecha_no_sirve(self):
         otro = self.crear_actor('dos@simgest.com', 'Actor Dos', disponible=False)
-        self.dar_disponibilidad(otro, fecha=datetime.date(2026, 11, 6))
+        self.dar_disponibilidad(otro, fecha=FECHA + datetime.timedelta(days=1))
         self.assertFalse(servicio.validar_disponibilidad(otro, self.solicitud).disponible)
 
     def test_bloque_que_no_cubre_todo_el_horario_no_sirve(self):
@@ -106,7 +106,7 @@ class HU44AsignarActorTests(BaseAsignacion):
         self.assertContains(r, 'Disponible')
 
     def test_asignacion_exitosa(self):
-        r = self.client.post(self.url_asignar(), {'actor': self.actor.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': self.actor.uuid}, follow=True)
         self.solicitud.refresh_from_db()
         self.assertEqual(self.solicitud.estado, 'Actor Asignado')
         asignacion = Asignacion.objects.get(solicitud=self.solicitud)
@@ -116,18 +116,18 @@ class HU44AsignarActorTests(BaseAsignacion):
 
     def test_hu39_el_administrador_confirma_la_asignacion_sin_restricciones(self):
 
-        r = self.client.post(self.url_asignar(), {'actor': self.actor.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': self.actor.uuid}, follow=True)
         mensajes_error = [m for m in r.context['messages']]
         self.assertFalse(any(m.tags == 'error' for m in mensajes_error))
         self.assertTrue(Asignacion.objects.filter(solicitud=self.solicitud, actor=self.actor).exists())
 
     def test_notifica_al_actor_y_al_cliente(self):
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         self.assertTrue(self.actor.usuario.notificaciones.filter(mensaje__contains='nueva simulación').exists())
         self.assertTrue(self.cliente.notificaciones.filter(mensaje__contains='asignamos un actor').exists())
 
     def test_queda_en_bitacora(self):
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         self.assertTrue(Bitacora.objects.filter(
             accion='Actor asignado por administrador', valor_nuevo='Actor Uno').exists())
         self.assertTrue(Bitacora.objects.filter(
@@ -137,7 +137,7 @@ class HU44AsignarActorTests(BaseAsignacion):
     def test_conflicto_de_agenda_bloquea_la_asignacion(self):
         otra = self.crear_solicitud(estado='Actor Asignado', hora=9, escenario=self.escenario)
         Asignacion.objects.create(solicitud=otra, actor=self.actor, estado='Confirmada')
-        r = self.client.post(self.url_asignar(), {'actor': self.actor.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': self.actor.uuid}, follow=True)
         self.assertContains(r, 'Conflicto de agenda')
         self.solicitud.refresh_from_db()
         self.assertEqual(self.solicitud.estado, 'Aprobada')
@@ -145,14 +145,14 @@ class HU44AsignarActorTests(BaseAsignacion):
 
     def test_actor_sin_disponibilidad_no_se_puede_asignar(self):
         otro = self.crear_actor('dos@simgest.com', 'Actor Dos', disponible=False)
-        r = self.client.post(self.url_asignar(), {'actor': otro.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': otro.uuid}, follow=True)
         self.assertContains(r, 'no tiene disponibilidad')
         self.assertFalse(self.solicitud.asignaciones.exists())
 
     def test_primero_que_guarda_gana(self):
         otra = self.crear_solicitud(estado='Aprobada', hora=9, escenario=self.escenario)
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
-        r = self.client.post(self.url_asignar(otra), {'actor': self.actor.pk}, follow=True)
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
+        r = self.client.post(self.url_asignar(otra), {'actor': self.actor.uuid}, follow=True)
         self.assertContains(r, 'Conflicto de agenda')
         self.assertFalse(otra.asignaciones.exists())
 
@@ -163,7 +163,7 @@ class HU44AsignarActorTests(BaseAsignacion):
 
     def test_solo_se_asigna_en_estado_aprobada(self):
         pendiente = self.crear_solicitud(estado='Pendiente')
-        r = self.client.post(self.url_asignar(pendiente), {'actor': self.actor.pk}, follow=True)
+        r = self.client.post(self.url_asignar(pendiente), {'actor': self.actor.uuid}, follow=True)
         self.assertContains(r, 'no admite asignar')
         self.assertFalse(pendiente.asignaciones.exists())
 
@@ -171,18 +171,18 @@ class HU44AsignarActorTests(BaseAsignacion):
         self.solicitud.cantidad_interpretes = 2
         self.solicitud.save()
         segundo = self.crear_actor('dos@simgest.com', 'Actor Dos')
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         self.solicitud.refresh_from_db()
         self.assertEqual(self.solicitud.estado, 'Aprobada')
-        self.client.post(self.url_asignar(), {'actor': segundo.pk})
+        self.client.post(self.url_asignar(), {'actor': segundo.uuid})
         self.solicitud.refresh_from_db()
         self.assertEqual(self.solicitud.estado, 'Actor Asignado')
 
     def test_no_se_puede_asignar_dos_veces_al_mismo_actor(self):
         self.solicitud.cantidad_interpretes = 2
         self.solicitud.save()
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
-        r = self.client.post(self.url_asignar(), {'actor': self.actor.pk}, follow=True)
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
+        r = self.client.post(self.url_asignar(), {'actor': self.actor.uuid}, follow=True)
         self.assertContains(r, 'ya está asignado')
         self.assertEqual(self.solicitud.asignaciones.count(), 1)
 
@@ -198,7 +198,7 @@ class HU44AsignarActorTests(BaseAsignacion):
 
     def test_un_actor_no_puede_entrar(self):
         self.client.force_login(self.actor.usuario)
-        r = self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        r = self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         self.assertNotEqual(r.status_code, 200)
         self.assertFalse(self.solicitud.asignaciones.exists())
 
@@ -208,11 +208,11 @@ class HU45ReasignarActorTests(BaseAsignacion):
     def setUp(self):
         super().setUp()
         self.reemplazo = self.crear_actor('dos@simgest.com', 'Actor Dos')
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         self.anterior = Asignacion.objects.get(solicitud=self.solicitud, actor=self.actor)
 
     def reasignar(self, actor=None, asignacion=None, **extra):
-        datos = {'asignacion': (asignacion or self.anterior).pk, 'actor': (actor or self.reemplazo).pk}
+        datos = {'asignacion': (asignacion or self.anterior).uuid, 'actor': (actor or self.reemplazo).uuid}
         datos.update(extra)
         return self.client.post(self.url_reasignar(), datos, follow=True)
 
@@ -266,7 +266,7 @@ class HU45ReasignarActorTests(BaseAsignacion):
         self.assertEqual(self.anterior.estado, 'Pendiente')
 
     def test_sin_elegir_a_quien_reemplazar(self):
-        r = self.client.post(self.url_reasignar(), {'actor': self.reemplazo.pk}, follow=True)
+        r = self.client.post(self.url_reasignar(), {'actor': self.reemplazo.uuid}, follow=True)
         self.assertContains(r, 'Selecciona el actor que quieres reemplazar')
 
     def test_sin_actores_disponibles_para_reemplazo(self):
@@ -291,7 +291,7 @@ class HU45ReasignarActorTests(BaseAsignacion):
     def test_tras_un_rechazo_se_puede_asignar_otro_actor(self):
         self.anterior.estado = 'Rechazada'
         self.anterior.save()
-        r = self.client.post(self.url_asignar(), {'actor': self.reemplazo.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': self.reemplazo.uuid}, follow=True)
         self.assertContains(r, 'Actor asignado correctamente')
 
     def test_si_el_actor_rechazo_reasignar_lleva_a_asignar_un_reemplazo(self):
@@ -313,7 +313,7 @@ class ReasignarTrasRechazoTests(BaseAsignacion):
     def setUp(self):
         super().setUp()
         self.segundo = self.crear_actor('dos@simgest.com', 'Actor Dos')
-        self.client.post(self.url_asignar(), {'actor': self.actor.pk})
+        self.client.post(self.url_asignar(), {'actor': self.actor.uuid})
         asignacion = Asignacion.objects.get(solicitud=self.solicitud, actor=self.actor)
         asignacion.estado = 'Rechazada'
         asignacion.motivo_rechazo = 'Me enfermé'
@@ -336,7 +336,7 @@ class ReasignarTrasRechazoTests(BaseAsignacion):
         self.assertNotContains(r, 'aria-label="Elegir a Actor Uno"')
 
     def test_el_reemplazo_se_asigna_correctamente(self):
-        r = self.client.post(self.url_asignar(), {'actor': self.segundo.pk}, follow=True)
+        r = self.client.post(self.url_asignar(), {'actor': self.segundo.uuid}, follow=True)
         self.assertContains(r, 'Actor asignado correctamente')
         self.assertTrue(Asignacion.objects.filter(
             solicitud=self.solicitud, actor=self.segundo, estado='Pendiente').exists())

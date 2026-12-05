@@ -93,7 +93,7 @@ class NotificacionesConEnlaceTests(BaseSprint2):
         destino = reverse('simulactores:detalle_solicitud', args=[solicitud.uuid])
         n = Notificacion.objects.create(usuario=self.cliente, mensaje='Prueba', enlace=destino)
         self.client.force_login(self.cliente)
-        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[n.id_notificacion]))
+        r = self.client.get(reverse('simulactores:abrir_notificacion', args=[n.uuid]))
         self.assertRedirects(r, destino, fetch_redirect_response=False)
         n.refresh_from_db()
         self.assertTrue(n.leido)

@@ -48,12 +48,12 @@ class PantallasAdministracionTests(BaseSprint2):
         self.assertContains(r, 'Actor asignado')
 
     def test_detalle_del_escenario_tiene_informacion_general_y_guion(self):
-        r = self.client.get(reverse('simulactores:detalle_escenario', args=[self.escenario.pk]))
+        r = self.client.get(reverse('simulactores:detalle_escenario', args=[self.escenario.uuid]))
         self.assertContains(r, 'Información general')
         self.assertContains(r, 'Guion del escenario')
 
     def test_formulario_de_escenario_tiene_las_tres_secciones(self):
-        r = self.client.get(reverse('simulactores:editar_escenario', args=[self.escenario.pk]))
+        r = self.client.get(reverse('simulactores:editar_escenario', args=[self.escenario.uuid]))
         for texto in ('Información general', 'Descripción', 'Guion del actor'):
             self.assertContains(r, texto)
 
@@ -62,7 +62,7 @@ class PantallasAdministracionTests(BaseSprint2):
         u = Usuario.objects.create_user(email='f@simgest.com', password='Actor123!',
                                         nombre='Ficha Actor', rol=rol, estado='Activo')
         actor, _ = Actor.objects.get_or_create(usuario=u)
-        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[actor.pk]))
+        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[actor.uuid]))
         self.assertContains(r, 'Datos operativos')
         self.assertContains(r, 'Habilidades del actor')
         self.assertContains(r, 'Características físicas')

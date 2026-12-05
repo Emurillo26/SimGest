@@ -74,7 +74,7 @@
             <select name="asignacion" id="id_asignacion" class="form-select" required>
               {% if vigentes|length > 1 %}<option value="">Selecciona…</option>{% endif %}
               {% for a in vigentes %}
-                <option value="{{ a.pk }}" {% if asignacion_elegida == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.actor.usuario.nombre }} ({{ a.get_estado_display }})</option>
+                <option value="{{ a.uuid }}" {% if asignacion_elegida == a.uuid|stringformat:"s" %}selected{% endif %}>{{ a.actor.usuario.nombre }} ({{ a.get_estado_display }})</option>
               {% endfor %}
             </select>
           </div>
@@ -90,12 +90,12 @@
                 {% for f in filas %}
                 <tr class="actor-fila {% if not f.disponible %}no-disponible{% endif %}">
                   <td>
-                    <input type="radio" name="actor" value="{{ f.actor.pk }}" id="actor-{{ f.actor.pk }}"
+                    <input type="radio" name="actor" value="{{ f.actor.uuid }}" id="actor-{{ f.actor.uuid }}"
                            {% if not f.disponible %}disabled{% endif %}
-                           {% if actor_elegido == f.actor.pk|stringformat:"s" %}checked{% endif %}
+                           {% if actor_elegido == f.actor.uuid|stringformat:"s" %}checked{% endif %}
                            aria-label="Elegir a {{ f.actor.usuario.nombre }}">
                   </td>
-                  <td><label for="actor-{{ f.actor.pk }}" class="actor-mini mb-0">{% avatar f.actor.usuario 'avatar-mini' %}<strong>{{ f.actor.usuario.nombre }}</strong></label></td>
+                  <td><label for="actor-{{ f.actor.uuid }}" class="actor-mini mb-0">{% avatar f.actor.usuario 'avatar-mini' %}<strong>{{ f.actor.usuario.nombre }}</strong></label></td>
                   <td>{{ f.edad|default_if_none:"—" }}</td>
                   <td>{{ f.actor.genero|default:"—" }}</td>
                   <td>{% for h in f.habilidades %}<span class="chip-habilidad">{{ h }}</span>{% empty %}—{% endfor %}</td>

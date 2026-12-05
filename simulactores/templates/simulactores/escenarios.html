@@ -386,7 +386,7 @@
 
 
                     <a
-                      href="{% url 'simulactores:detalle_escenario' e.pk %}"
+                      href="{% url 'simulactores:detalle_escenario' e.uuid %}"
                       class="btn btn-sm btn-claro btn-pildora"
                     >
                       Ver detalle
@@ -398,7 +398,7 @@
 
                       <form
                         method="post"
-                        action="{% url 'simulactores:reactivar_escenario' e.pk %}"
+                        action="{% url 'simulactores:reactivar_escenario' e.uuid %}"
                         class="d-inline"
                       >
 

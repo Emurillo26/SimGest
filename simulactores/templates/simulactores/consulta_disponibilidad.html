@@ -139,7 +139,7 @@
                         {% for a in fila.simulaciones %}<div class="compromiso">{{ a.solicitud.numero_solicitud }}: {{ a.solicitud.hora_inicio|time:"H:i" }} - {{ a.solicitud.hora_fin|time:"H:i" }}</div>{% endfor %}
                         {% if not fila.bloqueos and not fila.simulaciones %}<span class="text-muted">Ninguno</span>{% endif %}
                       </td>
-                      <td><a href="{% url 'simulactores:editar_perfil_actor' fila.actor.pk %}" class="btn btn-sm btn-ver">Ver ficha</a></td>
+                      <td><a href="{% url 'simulactores:editar_perfil_actor' fila.actor.uuid %}" class="btn btn-sm btn-ver">Ver ficha</a></td>
                     </tr>
                   {% endfor %}
                 </tbody>

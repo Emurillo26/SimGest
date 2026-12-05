@@ -10,8 +10,8 @@ POR_PAGINA = 10
 
 
 @modulo_requerido('perfil_actores')
-def historial_actor_view(request, actor_id):
-    actor = get_object_or_404(Actor.objects.select_related('usuario'), pk=actor_id)
+def historial_actor_view(request, actor_uuid):
+    actor = get_object_or_404(Actor.objects.select_related('usuario'), uuid=actor_uuid)
 
     asignaciones = (
         Asignacion.objects.filter(actor=actor)

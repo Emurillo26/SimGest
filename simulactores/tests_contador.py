@@ -50,9 +50,9 @@ class ContadorTests(BaseSprint2):
             self.assertContains(r, 'Acceso restringido', status_code=403)
 
     def test_no_puede_asignar_ni_cambiar_roles_ni_tarifas_por_post(self):
-        self.assertEqual(self.client.post(self.url('asignar_actor', self.solicitud.uuid), {'actor': 1}).status_code, 403)
-        self.assertEqual(self.client.post(self.url('actualizar_rol', self.admin.pk),
-                                          {'id_rol': self.contador.rol_id, 'estado': 'Activo'}).status_code, 403)
+        self.assertEqual(self.client.post(self.url('asignar_actor', self.solicitud.uuid), {'actor': '1'}).status_code, 403)
+        self.assertEqual(self.client.post(self.url('actualizar_rol', self.admin.uuid),
+                                          {'rol': self.contador.rol.nombre, 'estado': 'Activo'}).status_code, 403)
         self.assertEqual(self.client.post(self.url('tarifas_modalidad'),
                                           {'virtual': '1', 'presencial': '1'}).status_code, 403)
 

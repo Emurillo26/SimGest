@@ -81,10 +81,10 @@ class Item37BloquearFechaTests(BaseDisponibilidad):
 class Item40EditarEliminarBloqueTests(BaseDisponibilidad):
 
     def url_editar(self, bloque):
-        return reverse('simulactores:editar_disponibilidad', args=[bloque.pk])
+        return reverse('simulactores:editar_disponibilidad', args=[bloque.uuid])
 
     def url_eliminar(self, bloque):
-        return reverse('simulactores:eliminar_disponibilidad', args=[bloque.pk])
+        return reverse('simulactores:eliminar_disponibilidad', args=[bloque.uuid])
 
     def test_edicion_exitosa_de_bloque_sin_simulaciones(self):
         bloque = self.bloque()
@@ -233,7 +233,7 @@ class SinBloquesEncimadosTests(BaseDisponibilidad):
         otro = self.bloque(inicio=19, fin=21)
         otro.hora_inicio = datetime.time(10)
         otro.hora_fin = datetime.time(12)
-        url = reverse('simulactores:editar_disponibilidad', args=[otro.pk])
+        url = reverse('simulactores:editar_disponibilidad', args=[otro.uuid])
         self.client.post(url, self.datos(inicio='10:00', fin='12:00', tipo='Bloqueado'))
         self.assertEqual(self.horarios('Disponible'), [(8, 10), (12, 18)])
         self.assertEqual(self.horarios('Bloqueado'), [(10, 12)])

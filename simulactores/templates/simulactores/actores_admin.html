@@ -119,8 +119,8 @@
           <div class="ga-chips">{% for h in f.habilidades %}<span class="chip-habilidad">{{ h }}</span>{% empty %}<small class="text-muted">Sin habilidades registradas</small>{% endfor %}</div>
           <div><span class="chip-estado {% if f.actor.estado == 'Activo' %}activo{% else %}inactivo{% endif %}">{{ f.actor.estado }}</span></div>
           <div class="ga-botones">
-            <a href="{% url 'simulactores:editar_perfil_actor' f.actor.pk %}" class="btn btn-granate btn-sm">Ver ficha</a>
-            <a href="{% url 'simulactores:historial_actor' f.actor.pk %}" class="btn btn-claro btn-sm">Historial</a>
+            <a href="{% url 'simulactores:editar_perfil_actor' f.actor.uuid %}" class="btn btn-granate btn-sm">Ver ficha</a>
+            <a href="{% url 'simulactores:historial_actor' f.actor.uuid %}" class="btn btn-claro btn-sm">Historial</a>
           </div>
         </article>
         {% endfor %}

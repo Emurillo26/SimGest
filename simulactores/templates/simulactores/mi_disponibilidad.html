@@ -75,7 +75,7 @@
             <div class="alert alert-warning py-2" role="alert">{{ form.non_field_errors.0 }}</div>
           {% endif %}
 
-          <form method="post" id="form-bloque" action="{% if editando %}{% url 'simulactores:editar_disponibilidad' editando.pk %}{% else %}{% url 'simulactores:mi_disponibilidad' %}{% endif %}">
+          <form method="post" id="form-bloque" action="{% if editando %}{% url 'simulactores:editar_disponibilidad' editando.uuid %}{% else %}{% url 'simulactores:mi_disponibilidad' %}{% endif %}">
             {% csrf_token %}
             <div class="md-tipos">
               <label class="md-tipo ok"><input type="radio" name="tipo_bloque" value="Disponible" {% if form.tipo_bloque.value != 'Bloqueado' %}checked{% endif %}><strong>Disponible</strong><small>Podrás ser asignado en este horario.</small></label>
@@ -165,8 +165,8 @@
                       </td>
                       <td class="text-end">
                         <div class="d-inline-flex gap-2">
-                          <a href="{% url 'simulactores:editar_disponibilidad' bloque.pk %}" class="btn btn-sm btn-ver">Editar</a>
-                          <form method="post" action="{% url 'simulactores:eliminar_disponibilidad' bloque.pk %}" onsubmit="return confirm('¿Eliminar este bloque?');">
+                          <a href="{% url 'simulactores:editar_disponibilidad' bloque.uuid %}" class="btn btn-sm btn-ver">Editar</a>
+                          <form method="post" action="{% url 'simulactores:eliminar_disponibilidad' bloque.uuid %}" onsubmit="return confirm('¿Eliminar este bloque?');">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-ver">Eliminar</button>
                           </form>

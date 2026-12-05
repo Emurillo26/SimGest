@@ -41,7 +41,7 @@ class BasePagos(BaseSprint2):
 
     def datos(self, **extra):
         datos = {
-            'actor': self.actor.pk, 'periodo_mes': 11, 'periodo_anio': 2026,
+            'actor': self.actor.uuid, 'periodo_mes': 11, 'periodo_anio': 2026,
             'monto': '5000.00', 'fecha_pago': timezone.localdate().isoformat(),
             'metodo_pago': 'Transferencia', 'referencia': 'TRF-0001',
         }
@@ -238,10 +238,10 @@ class HU43BloqueosTests(BasePagos):
 class HU43ModificarYAnularTests(BasePagos):
 
     def url_editar(self, pago):
-        return reverse('simulactores:editar_pago', args=[pago.pk])
+        return reverse('simulactores:editar_pago', args=[pago.uuid])
 
     def url_anular(self, pago):
-        return reverse('simulactores:anular_pago', args=[pago.pk])
+        return reverse('simulactores:anular_pago', args=[pago.uuid])
 
     def datos_edicion(self, **extra):
         datos = {'monto': '6000.00', 'fecha_pago': timezone.localdate().isoformat(),
@@ -337,9 +337,9 @@ class HU43ListadoYAccesoTests(BasePagos):
         self.ejecutada()
         self.ejecutada(actor=otro, hora=11)
         self.pagar()
-        self.pagar(actor=otro.pk, referencia='TRF-0002')
+        self.pagar(actor=otro.uuid, referencia='TRF-0002')
         url = reverse('simulactores:pagos_admin')
-        r = self.client.get(url, {'actor': otro.pk})
+        r = self.client.get(url, {'actor': otro.uuid})
         self.assertContains(r, 'TRF-0002')
         self.assertNotContains(r, 'TRF-0001')
         r = self.client.get(url, {'mes': 10})

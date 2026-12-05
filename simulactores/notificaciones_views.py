@@ -33,9 +33,9 @@ def notificaciones_view(request):
 
 
 @modulo_requerido('notificaciones')
-def abrir_notificacion_view(request, notificacion_id):
+def abrir_notificacion_view(request, notificacion_uuid):
     """HU-30 escenario 3: al abrir una notificación se marca como leída y se va a su destino."""
-    notificacion = get_object_or_404(Notificacion, pk=notificacion_id, usuario=request.user)
+    notificacion = get_object_or_404(Notificacion, uuid=notificacion_uuid, usuario=request.user)
     if not notificacion.leido:
         notificacion.leido = True
         notificacion.save(update_fields=['leido'])
@@ -48,8 +48,8 @@ def abrir_notificacion_view(request, notificacion_id):
 
 @modulo_requerido('notificaciones')
 @require_POST
-def marcar_notificacion_leida_view(request, notificacion_id):
-    notificacion = get_object_or_404(Notificacion, pk=notificacion_id, usuario=request.user)
+def marcar_notificacion_leida_view(request, notificacion_uuid):
+    notificacion = get_object_or_404(Notificacion, uuid=notificacion_uuid, usuario=request.user)
     if not notificacion.leido:
         notificacion.leido = True
         notificacion.save(update_fields=['leido'])

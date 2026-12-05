@@ -168,7 +168,7 @@ urlpatterns = [
     ),
 
     path(
-        'usuarios/<int:usuario_id>/rol/',
+        'usuarios/<uuid:usuario_uuid>/rol/',
         views.actualizar_rol,
         name='actualizar_rol'
     ),
@@ -241,13 +241,13 @@ urlpatterns = [
     ),
 
     path(
-        'disponibilidad/<int:bloque_id>/editar/',
+        'disponibilidad/<uuid:bloque_uuid>/editar/',
         editar_disponibilidad_view,
         name='editar_disponibilidad'
     ),
 
     path(
-        'disponibilidad/<int:bloque_id>/eliminar/',
+        'disponibilidad/<uuid:bloque_uuid>/eliminar/',
         eliminar_disponibilidad_view,
         name='eliminar_disponibilidad'
     ),
@@ -335,14 +335,14 @@ urlpatterns = [
         name='actores_admin'
     ),
     path(
-        'actores/<int:actor_id>/perfil/',
+        'actores/<uuid:actor_uuid>/perfil/',
         editar_perfil_actor_view,
         name='editar_perfil_actor'
     ),
 
     # HU-38: historial de asignaciones del actor
     path(
-        'actores/<int:actor_id>/historial/',
+        'actores/<uuid:actor_uuid>/historial/',
         historial_actor_view,
         name='historial_actor'
     ),
@@ -378,27 +378,27 @@ urlpatterns = [
     ),
 
     path(
-        'escenarios/<int:escenario_id>/',
+        'escenarios/<uuid:escenario_uuid>/',
         detalle_escenario_hu24_view,
         name='detalle_escenario'
     ),
 
     path(
-        'escenarios/<int:escenario_id>/editar/',
+        'escenarios/<uuid:escenario_uuid>/editar/',
         views.editar_escenario_view,
         name='editar_escenario'
     ),
 
     # HU-24 - Archivar escenario
     path(
-        'escenarios/<int:escenario_id>/archivar/',
+        'escenarios/<uuid:escenario_uuid>/archivar/',
         archivar_escenario_view,
         name='archivar_escenario'
     ),
 
     # HU-24 - Reactivar escenario
     path(
-        'escenarios/<int:escenario_id>/reactivar/',
+        'escenarios/<uuid:escenario_uuid>/reactivar/',
         reactivar_escenario_view,
         name='reactivar_escenario'
     ),
@@ -426,13 +426,13 @@ urlpatterns = [
     ),
 
     path(
-        'pagos/<int:pago_id>/editar/',
+        'pagos/<uuid:pago_uuid>/editar/',
         editar_pago_view,
         name='editar_pago'
     ),
 
     path(
-        'pagos/<int:pago_id>/anular/',
+        'pagos/<uuid:pago_uuid>/anular/',
         anular_pago_view,
         name='anular_pago'
     ),
@@ -460,7 +460,7 @@ urlpatterns = [
 
     # HU-42 - Detalle de horas de un actor
     path(
-        'pagos/reporte/actor/<int:actor_id>/',
+        'pagos/reporte/actor/<uuid:actor_uuid>/',
         detalle_horas_actor_view,
         name='detalle_horas_actor'
     ),
@@ -476,13 +476,13 @@ urlpatterns = [
     ),
 
     path(
-        'notificaciones/<int:notificacion_id>/abrir/',
+        'notificaciones/<uuid:notificacion_uuid>/abrir/',
         abrir_notificacion_view,
         name='abrir_notificacion'
     ),
 
     path(
-        'notificaciones/<int:notificacion_id>/leida/',
+        'notificaciones/<uuid:notificacion_uuid>/leida/',
         marcar_notificacion_leida_view,
         name='marcar_notificacion_leida'
     ),

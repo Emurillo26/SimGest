@@ -132,6 +132,7 @@ class Actor(models.Model):
         INACTIVO = 'Inactivo', 'Inactivo'
 
     id_actor = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     usuario = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         db_column='id_usuario', related_name='actor',
@@ -200,6 +201,7 @@ class Disponibilidad(models.Model):
         BLOQUEADO = 'Bloqueado', 'Bloqueado'
 
     id_disponibilidad = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     actor = models.ForeignKey(Actor, on_delete=models.CASCADE, db_column='id_actor', related_name='disponibilidades')
     fecha = models.DateField()
     hora_inicio = models.TimeField()
@@ -239,6 +241,7 @@ class Escenario(models.Model):
         ARCHIVADO = 'Archivado', 'Archivado'
 
     id_escenario = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     nombre = models.CharField(max_length=150, unique=True)
     descripcion = models.TextField(null=True, blank=True)
     guion = models.TextField(null=True, blank=True)
@@ -473,6 +476,7 @@ class Asignacion(models.Model):
         CANCELADA = 'Cancelada', 'Cancelada'
 
     id_asignacion = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     solicitud = models.ForeignKey(Solicitud, on_delete=models.CASCADE, db_column='id_solicitud', related_name='asignaciones')
     actor = models.ForeignKey(Actor, on_delete=models.PROTECT, db_column='id_actor', related_name='asignaciones')
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
@@ -508,6 +512,7 @@ class Pago(models.Model):
         OTRO = 'Otro', 'Otro'
 
     id_pago = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     actor = models.ForeignKey(Actor, on_delete=models.PROTECT, db_column='id_actor', related_name='pagos')
     periodo_mes = models.PositiveSmallIntegerField()
     periodo_anio = models.PositiveSmallIntegerField()
@@ -531,6 +536,7 @@ class Pago(models.Model):
 
 class Notificacion(models.Model):
     id_notificacion = models.AutoField(primary_key=True)
+    uuid = models.UUIDField(default=uuid_lib.uuid4, editable=False, unique=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, db_column='id_usuario', related_name='notificaciones')
     mensaje = models.CharField(max_length=255)
     fecha = models.DateTimeField(auto_now_add=True)

@@ -218,7 +218,7 @@ class HU22EditarEscenarioTests(BaseSprint2):
 
     def setUp(self):
         super().setUp()
-        self.url = reverse('simulactores:editar_escenario', args=[self.escenario.pk])
+        self.url = reverse('simulactores:editar_escenario', args=[self.escenario.uuid])
 
     def datos(self, **extra):
         return self.datos_escenario(nombre=self.escenario.nombre, **extra)
@@ -269,7 +269,7 @@ class HU23ListadoEscenariosTests(BaseSprint2):
         self.assertNotContains(r, 'Escenario base')
 
     def test_detalle_del_escenario(self):
-        r = self.client.get(reverse('simulactores:detalle_escenario', args=[self.escenario.pk]))
+        r = self.client.get(reverse('simulactores:detalle_escenario', args=[self.escenario.uuid]))
         self.assertContains(r, 'Escenario base')
 
     def test_biblioteca_vacia(self):

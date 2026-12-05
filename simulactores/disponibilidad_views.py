@@ -150,9 +150,9 @@ def _actor_de(request):
     return Actor.objects.filter(usuario=request.user).first()
 
 
-def _bloque_del_actor(request, bloque_id):
+def _bloque_del_actor(request, bloque_uuid):
     # Filtrar por el usuario evita que un actor toque bloques de otro (da 404).
-    return get_object_or_404(Disponibilidad, pk=bloque_id, actor__usuario=request.user)
+    return get_object_or_404(Disponibilidad, uuid=bloque_uuid, actor__usuario=request.user)
 
 
 def _simulacion_del_bloque(bloque):
@@ -216,9 +216,9 @@ def mi_disponibilidad_view(request):
 
 
 @modulo_requerido('disponibilidad_actor')
-def editar_disponibilidad_view(request, bloque_id):
+def editar_disponibilidad_view(request, bloque_uuid):
     """#40 escenario 1: modificar la fecha u horario de un bloque sin simulaciones."""
-    bloque = _bloque_del_actor(request, bloque_id)
+    bloque = _bloque_del_actor(request, bloque_uuid)
 
     conflicto = _simulacion_del_bloque(bloque)
     if conflicto:
@@ -247,9 +247,9 @@ def editar_disponibilidad_view(request, bloque_id):
 
 @modulo_requerido('disponibilidad_actor')
 @require_POST
-def eliminar_disponibilidad_view(request, bloque_id):
+def eliminar_disponibilidad_view(request, bloque_uuid):
     """#40 escenario 2: no se elimina un bloque con una simulación asignada."""
-    bloque = _bloque_del_actor(request, bloque_id)
+    bloque = _bloque_del_actor(request, bloque_uuid)
 
     conflicto = _simulacion_del_bloque(bloque)
     if conflicto:

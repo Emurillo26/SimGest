@@ -57,7 +57,7 @@ class ReporteResumenTests(BasePagos):
         self.ejecutada(hora=9)
         self.ejecutada(actor=otro, hora=14)
 
-        resumen = self.generar(actor=self.actor.pk).context['resultado']['resumen']
+        resumen = self.generar(actor=self.actor.uuid).context['resultado']['resumen']
 
         self.assertEqual(resumen['actores'], 1)
         self.assertEqual(resumen['simulaciones'], 1)

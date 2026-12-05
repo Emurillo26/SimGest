@@ -192,7 +192,7 @@ class PerfilPropioOtrosRolesTests(BasePerfilPropio):
         self.actor.color_ojos = 'Verdes'
         self.actor.save()
         self.client.force_login(self.admin)
-        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[self.actor.pk]))
+        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[self.actor.uuid]))
         self.assertContains(r, 'Características físicas')
         self.assertContains(r, '172 cm')
         self.assertContains(r, 'Verdes')

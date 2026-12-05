@@ -224,10 +224,10 @@ def _simulaciones_pendientes(actor):
 
 
 @modulo_requerido('perfil_actores')
-def editar_perfil_actor_view(request, actor_id):
+def editar_perfil_actor_view(request, actor_uuid):
     from .actor_propio import resumen_fisico
     """HU-37: editar el perfil operativo de un actor."""
-    actor = get_object_or_404(Actor.objects.select_related('usuario'), pk=actor_id)
+    actor = get_object_or_404(Actor.objects.select_related('usuario'), uuid=actor_uuid)
 
     if request.method == 'POST':
         # Copia aparte: validar el formulario ya modifica la instancia en memoria.

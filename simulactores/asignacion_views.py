@@ -112,6 +112,6 @@ def _pantalla(request, solicitud, modo, vigentes=()):
         'vigentes': vigentes,
         'rechazos': rechazos,
         'es_reemplazo': modo == 'reasignar' or bool(rechazos),
-        'asignacion_elegida': request.POST.get('asignacion') or (str(vigentes[0].pk) if len(vigentes) == 1 else ''),
+        'asignacion_elegida': request.POST.get('asignacion') or (str(vigentes[0].uuid) if len(vigentes) == 1 else ''),
         'actor_elegido': request.POST.get('actor', ''),
     })

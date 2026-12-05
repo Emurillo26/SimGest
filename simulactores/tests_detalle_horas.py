@@ -1,4 +1,5 @@
 """HU-42: detalle de horas de cada actor en el reporte mensual."""
+import uuid
 import datetime
 from decimal import Decimal
 
@@ -11,7 +12,7 @@ from .tests_pagos import BasePagos
 class HU42DetalleHorasTests(BasePagos):
 
     def url(self, actor=None, mes=11, anio=2026):
-        base = reverse('simulactores:detalle_horas_actor', args=[(actor or self.actor).pk])
+        base = reverse('simulactores:detalle_horas_actor', args=[(actor or self.actor).uuid])
         return f'{base}?mes={mes}&anio={anio}'
 
     def test_muestra_cada_simulacion_con_sus_datos(self):
@@ -64,14 +65,14 @@ class HU42DetalleHorasTests(BasePagos):
         self.ejecutada()
         r = self.client.get(reverse('simulactores:reporte_mensual_actores') + '?mes=11&anio=2026')
         self.assertContains(r, 'Ver detalle')
-        self.assertContains(r, reverse('simulactores:detalle_horas_actor', args=[self.actor.pk]))
+        self.assertContains(r, reverse('simulactores:detalle_horas_actor', args=[self.actor.uuid]))
 
     def test_periodo_invalido_vuelve_al_reporte(self):
         r = self.client.get(self.url(mes=13))
         self.assertRedirects(r, reverse('simulactores:reporte_mensual_actores'))
 
     def test_actor_inexistente_da_404(self):
-        r = self.client.get(reverse('simulactores:detalle_horas_actor', args=[99999]) + '?mes=11&anio=2026')
+        r = self.client.get(reverse('simulactores:detalle_horas_actor', args=[uuid.uuid4()]) + '?mes=11&anio=2026')
         self.assertEqual(r.status_code, 404)
 
     def test_el_contador_puede_verlo_y_el_actor_no(self):

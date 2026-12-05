@@ -73,7 +73,7 @@ class HabilidadesEscritasTests(BaseSprint2):
 
     def test_el_administrador_tambien_puede_corregirlas(self):
         self.client.force_login(self.admin)
-        url = reverse('simulactores:editar_perfil_actor', args=[self.actor.pk])
+        url = reverse('simulactores:editar_perfil_actor', args=[self.actor.uuid])
         r = self.client.post(url, {
             'fecha_nacimiento': '1990-01-01', 'genero': 'Otro', 'estado': 'Activo',
             'habilidades': ['Improvisación', 'Mimo'],

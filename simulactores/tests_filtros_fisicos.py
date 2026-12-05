@@ -72,5 +72,5 @@ class FiltrosFisicosTests(BaseAsignacion):
         self.assertContains(r, 'Ningún actor cumple esas características')
 
     def test_asignar_conserva_los_filtros_al_publicar(self):
-        r = self.client.post(self.url_asignar() + '?color_cabello=Negro', {'actor': self.actor.pk}, follow=True)
+        r = self.client.post(self.url_asignar() + '?color_cabello=Negro', {'actor': self.actor.uuid}, follow=True)
         self.assertContains(r, 'Actor asignado correctamente')

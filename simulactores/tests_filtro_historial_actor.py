@@ -3,6 +3,7 @@ Pruebas automáticas de HU-36 (filtrar actores por perfil) y HU-38 (historial de
 
 Cómo correrlas:  python manage.py test simulactores.tests_filtro_historial_actor
 """
+import uuid
 import datetime
 
 from django.urls import reverse
@@ -112,7 +113,7 @@ class HU36FiltrarActoresTests(BaseActores):
 class HU38HistorialTests(BaseActores):
 
     def url_historial(self, actor):
-        return reverse('simulactores:historial_actor', args=[actor.pk])
+        return reverse('simulactores:historial_actor', args=[actor.uuid])
 
     def asignar(self, actor, estado='Confirmada', dias=-5, hora=9):
         fecha = timezone.localdate() + datetime.timedelta(days=dias)
@@ -184,7 +185,7 @@ class HU38HistorialTests(BaseActores):
         self.assertContains(r, self.url_historial(self.ana))
 
     def test_actor_inexistente_da_404(self):
-        r = self.client.get(reverse('simulactores:historial_actor', args=[999999]))
+        r = self.client.get(reverse('simulactores:historial_actor', args=[uuid.uuid4()]))
         self.assertEqual(r.status_code, 404)
 
     def test_el_actor_no_ve_el_historial_de_otros(self):

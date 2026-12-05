@@ -24,7 +24,7 @@ class HU44FiltrosPagosTests(BasePagos):
         return r, set(p.pk for p in r.context['pagos'])
 
     def test_filtro_por_actor(self):
-        _, ids = self.listado(actor=self.actor.pk)
+        _, ids = self.listado(actor=self.actor.uuid)
         self.assertEqual(ids, {self.p1.pk, self.p2.pk})
 
     def test_filtro_por_estado(self):
@@ -38,7 +38,7 @@ class HU44FiltrosPagosTests(BasePagos):
         self.assertEqual(ids, {self.p2.pk, self.p3.pk})
 
     def test_filtros_combinados(self):
-        _, ids = self.listado(actor=self.otro.pk, estado='Pagado', mes=11)
+        _, ids = self.listado(actor=self.otro.uuid, estado='Pagado', mes=11)
         self.assertEqual(ids, {self.p3.pk})
 
     def test_estado_invalido_se_ignora(self):
@@ -46,7 +46,7 @@ class HU44FiltrosPagosTests(BasePagos):
         self.assertEqual(len(ids), 3)
 
     def test_sin_coincidencias_muestra_mensaje(self):
-        r, ids = self.listado(actor=self.otro.pk, estado='Pendiente')
+        r, ids = self.listado(actor=self.otro.uuid, estado='Pendiente')
         self.assertEqual(ids, set())
         self.assertContains(r, 'No se encontraron registros')
         self.assertNotContains(r, 'No hay pagos registrados')
@@ -59,12 +59,12 @@ class HU44FiltrosPagosTests(BasePagos):
         self.ejecutada()
         self.ejecutada(actor=self.otro)
         url = reverse('simulactores:reporte_mensual_actores')
-        r = self.client.get(url, {'mes': 11, 'anio': 2026, 'actor': self.otro.pk})
+        r = self.client.get(url, {'mes': 11, 'anio': 2026, 'actor': self.otro.uuid})
         self.assertEqual([f['actor'] for f in r.context['resultado']['filas']], [self.otro])
         self.assertEqual(str(r.context['resultado']['total_monto']), '5000.00')
 
     def test_reporte_mensual_sin_coincidencias_para_el_actor(self):
         self.ejecutada()
         url = reverse('simulactores:reporte_mensual_actores')
-        r = self.client.get(url, {'mes': 11, 'anio': 2026, 'actor': self.otro.pk})
+        r = self.client.get(url, {'mes': 11, 'anio': 2026, 'actor': self.otro.uuid})
         self.assertContains(r, 'No se encontraron registros')

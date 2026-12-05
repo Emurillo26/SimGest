@@ -33,7 +33,7 @@
         <nav class="tabs-filtro" aria-label="Filtrar por rol">
         <a class="tab-filtro{% if not filtro_rol %} activa{% endif %}" href="?q={{ busqueda|default_if_none:''|urlencode }}&estado={{ filtro_estado|default_if_none:''|urlencode }}">Todos</a>
         {% for rol in roles %}
-          <a class="tab-filtro{% if filtro_rol == rol.id_rol|stringformat:"s" %} activa{% endif %}" href="?rol={{ rol.id_rol }}&q={{ busqueda|default_if_none:''|urlencode }}&estado={{ filtro_estado|default_if_none:''|urlencode }}">{{ rol.nombre }}</a>
+          <a class="tab-filtro{% if filtro_rol == rol.nombre %} activa{% endif %}" href="?rol={{ rol.nombre|urlencode }}&q={{ busqueda|default_if_none:''|urlencode }}&estado={{ filtro_estado|default_if_none:''|urlencode }}">{{ rol.nombre }}</a>
         {% endfor %}
       </nav>
         <form method="get" class="barra-filtros">
@@ -65,7 +65,7 @@
                 de la fila (vía el atributo form=), así se edita todo ahí
                 mismo, en la tabla, sin abrir ninguna ventana/modal.
               {% endcomment %}
-              <form id="form-usuario-{{ usuario.id_usuario }}" method="post" action="{% url 'simulactores:actualizar_rol' usuario.id_usuario %}">{% csrf_token %}</form>
+              <form id="form-usuario-{{ usuario.id_usuario }}" method="post" action="{% url 'simulactores:actualizar_rol' usuario.uuid %}">{% csrf_token %}</form>
               <tr data-usuario>
                 <td>
                   <div class="celda-usuario">
@@ -74,9 +74,9 @@
                   </div>
                 </td>
                 <td>
-                  <select name="id_rol" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 160px;" aria-label="Rol de {{ usuario.nombre }}">
+                  <select name="rol" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 160px;" aria-label="Rol de {{ usuario.nombre }}">
                     {% for rol in roles %}
-                      <option value="{{ rol.id_rol }}" {% if rol.id_rol == usuario.rol.id_rol %}selected{% endif %}>{{ rol.nombre }}</option>
+                      <option value="{{ rol.nombre }}" {% if rol.id_rol == usuario.rol.id_rol %}selected{% endif %}>{{ rol.nombre }}</option>
                     {% endfor %}
                   </select>
                 </td>

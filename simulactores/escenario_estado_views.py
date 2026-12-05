@@ -101,14 +101,14 @@ def biblioteca_escenarios_hu24_view(request):
 
 
 @modulo_requerido('biblioteca_escenarios')
-def detalle_escenario_hu24_view(request, escenario_id):
+def detalle_escenario_hu24_view(request, escenario_uuid):
     """
     Muestra el detalle del escenario y la cantidad de solicitudes activas.
     """
 
     escenario = get_object_or_404(
         Escenario.objects.prefetch_related('categorias'),
-        pk=escenario_id
+        uuid=escenario_uuid
     )
 
     solicitudes_activas = escenario.solicitudes.filter(
@@ -127,7 +127,7 @@ def detalle_escenario_hu24_view(request, escenario_id):
 
 @modulo_requerido('biblioteca_escenarios')
 @require_POST
-def archivar_escenario_view(request, escenario_id):
+def archivar_escenario_view(request, escenario_uuid):
     """
     HU-24:
     Archiva un escenario únicamente cuando no tiene solicitudes activas.
@@ -135,7 +135,7 @@ def archivar_escenario_view(request, escenario_id):
 
     escenario = get_object_or_404(
         Escenario,
-        pk=escenario_id
+        uuid=escenario_uuid
     )
 
     if escenario.estado == Escenario.Estado.ARCHIVADO:
@@ -146,7 +146,7 @@ def archivar_escenario_view(request, escenario_id):
 
         return redirect(
             'simulactores:detalle_escenario',
-            escenario_id=escenario.pk
+            escenario_uuid=escenario.uuid
         )
 
     solicitudes_activas = escenario.solicitudes.filter(
@@ -165,7 +165,7 @@ def archivar_escenario_view(request, escenario_id):
 
         return redirect(
             'simulactores:detalle_escenario',
-            escenario_id=escenario.pk
+            escenario_uuid=escenario.uuid
         )
 
     estado_anterior = escenario.estado
@@ -202,7 +202,7 @@ def archivar_escenario_view(request, escenario_id):
 
 @modulo_requerido('biblioteca_escenarios')
 @require_POST
-def reactivar_escenario_view(request, escenario_id):
+def reactivar_escenario_view(request, escenario_uuid):
     """
     HU-24:
     Reactiva un escenario que se encontraba archivado.
@@ -210,7 +210,7 @@ def reactivar_escenario_view(request, escenario_id):
 
     escenario = get_object_or_404(
         Escenario,
-        pk=escenario_id
+        uuid=escenario_uuid
     )
 
     if escenario.estado == Escenario.Estado.ACTIVO:
@@ -221,7 +221,7 @@ def reactivar_escenario_view(request, escenario_id):
 
         return redirect(
             'simulactores:detalle_escenario',
-            escenario_id=escenario.pk
+            escenario_uuid=escenario.uuid
         )
 
     estado_anterior = escenario.estado
@@ -253,5 +253,5 @@ def reactivar_escenario_view(request, escenario_id):
 
     return redirect(
         'simulactores:detalle_escenario',
-        escenario_id=escenario.pk
+        escenario_uuid=escenario.uuid
     )

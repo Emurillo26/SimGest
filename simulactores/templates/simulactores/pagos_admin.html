@@ -39,7 +39,7 @@
             <label for="f-actor">Actor</label>
             <select id="f-actor" name="actor" class="form-select">
               <option value="">Todos</option>
-              {% for a in actores %}<option value="{{ a.pk }}" {% if filtro.actor == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.usuario.nombre }}</option>{% endfor %}
+              {% for a in actores %}<option value="{{ a.uuid }}" {% if filtro.actor == a.uuid|stringformat:"s" %}selected{% endif %}>{{ a.usuario.nombre }}</option>{% endfor %}
             </select>
           </div>
           <div class="campo">
@@ -88,8 +88,8 @@
                     <td class="text-end">
                       {% if pago.estado != 'Anulado' %}
                         <div class="d-inline-flex gap-2">
-                          <a href="{% url 'simulactores:editar_pago' pago.pk %}" class="btn btn-sm btn-ver">Modificar</a>
-                          <a href="{% url 'simulactores:anular_pago' pago.pk %}" class="btn btn-sm btn-ver">Anular pago</a>
+                          <a href="{% url 'simulactores:editar_pago' pago.uuid %}" class="btn btn-sm btn-ver">Modificar</a>
+                          <a href="{% url 'simulactores:anular_pago' pago.uuid %}" class="btn btn-sm btn-ver">Anular pago</a>
                         </div>
                       {% endif %}
                     </td>

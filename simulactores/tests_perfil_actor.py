@@ -3,6 +3,7 @@ Pruebas automáticas de HU-37 (perfil operativo del actor).
 
 Cómo correrlas:  python manage.py test simulactores.tests_perfil_actor
 """
+import uuid
 import datetime
 
 from django.urls import reverse
@@ -23,7 +24,7 @@ class BasePerfilActor(BaseSprint2):
         self.actor = Actor.objects.create(usuario=self.usuario_actor)
         self.hab1 = Habilidad.objects.create(nombre='Habilidad prueba A')
         self.hab2 = Habilidad.objects.create(nombre='Habilidad prueba B')
-        self.url = reverse('simulactores:editar_perfil_actor', args=[self.actor.pk])
+        self.url = reverse('simulactores:editar_perfil_actor', args=[self.actor.uuid])
         self.url_lista = reverse('simulactores:actores_admin')
 
     def datos(self, **extra):
@@ -145,7 +146,7 @@ class HU37PermisosTests(BasePerfilActor):
         self.assertNotEqual(self.client.get(self.url_lista).status_code, 200)
 
     def test_actor_inexistente_da_404(self):
-        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[999999]))
+        r = self.client.get(reverse('simulactores:editar_perfil_actor', args=[uuid.uuid4()]))
         self.assertEqual(r.status_code, 404)
 
     def test_el_menu_del_administrador_incluye_actores(self):

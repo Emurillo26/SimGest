@@ -2,10 +2,12 @@
 HU-41: el administrador genera el reporte mensual de horas ejecutadas por
 actor para preparar el cálculo de esos pagos."""
 import datetime
+import uuid as uuid_lib
 from decimal import Decimal
 
 from django import forms
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -66,7 +68,7 @@ class _DatosDelPago(forms.Form):
 
 class PagoForm(_DatosDelPago):
     actor = forms.ModelChoiceField(
-        label='Actor', queryset=Actor.objects.none(), empty_label='Selecciona…',
+        label='Actor', queryset=Actor.objects.none(), empty_label='Selecciona…', to_field_name='uuid',
         error_messages={'required': 'Selecciona el actor.'},
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
@@ -107,7 +109,7 @@ class ReportePeriodoForm(forms.Form):
         widget=forms.NumberInput(attrs={'class': 'form-control'}),
     )
     actor = forms.ModelChoiceField(
-        label='Actor', queryset=Actor.objects.none(), required=False, empty_label='Todos',
+        label='Actor', queryset=Actor.objects.none(), required=False, empty_label='Todos', to_field_name='uuid',
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
 
@@ -129,13 +131,21 @@ def _contexto_pendiente(actor, mes, anio):
 
 def _leer_periodo(datos):
     try:
-        actor = Actor.objects.select_related('usuario').get(pk=int(datos.get('actor')))
+        actor = Actor.objects.select_related('usuario').get(uuid=datos.get('actor'))
         mes, anio = int(datos.get('periodo_mes')), int(datos.get('periodo_anio'))
         if 1 <= mes <= 12 and ANIO_MIN <= anio <= ANIO_MAX:
             return actor, mes, anio
-    except (TypeError, ValueError, Actor.DoesNotExist):
+    except (TypeError, ValueError, ValidationError, Actor.DoesNotExist):
         pass
     return None
+
+
+def _uuid_valido(texto):
+    """Devuelve el uuid como texto si es válido; si no, cadena vacía (filtro ignorado)."""
+    try:
+        return str(uuid_lib.UUID(str(texto)))
+    except ValueError:
+        return ''
 
 
 @modulo_requerido('pagos_actores')
@@ -148,8 +158,9 @@ def pagos_admin_view(request):
     mes = request.GET.get('mes', '')
     anio = request.GET.get('anio', '')
     estado = request.GET.get('estado', '')
-    if actor_id.isdigit():
-        pagos = pagos.filter(actor_id=int(actor_id))
+    actor_id = _uuid_valido(actor_id)
+    if actor_id:
+        pagos = pagos.filter(actor__uuid=actor_id)
     if mes.isdigit():
         pagos = pagos.filter(periodo_mes=int(mes))
     if anio.isdigit():
@@ -183,10 +194,9 @@ def consulta_pendiente_view(request):
 
     actores = Actor.objects.select_related('usuario').order_by('usuario__nombre')
     actor_id = request.GET.get('actor', '')
-    if actor_id.isdigit():
-        actores = actores.filter(pk=int(actor_id))
-    else:
-        actor_id = ''
+    actor_id = _uuid_valido(actor_id)
+    if actor_id:
+        actores = actores.filter(uuid=actor_id)
 
     filas = []
     for actor in actores:
@@ -262,13 +272,13 @@ def registrar_pago_view(request):
     })
 
 
-def _pago_o_404(pago_id):
-    return get_object_or_404(Pago.objects.select_related('actor__usuario'), pk=pago_id)
+def _pago_o_404(pago_uuid):
+    return get_object_or_404(Pago.objects.select_related('actor__usuario'), uuid=pago_uuid)
 
 
 @modulo_requerido('pagos_actores')
-def editar_pago_view(request, pago_id):
-    pago = _pago_o_404(pago_id)
+def editar_pago_view(request, pago_uuid):
+    pago = _pago_o_404(pago_uuid)
     if pago.estado == Pago.Estado.ANULADO:
         messages.error(request, 'Un pago anulado no se puede modificar.')
         return redirect('simulactores:pagos_admin')
@@ -299,8 +309,8 @@ def editar_pago_view(request, pago_id):
 
 
 @modulo_requerido('pagos_actores')
-def anular_pago_view(request, pago_id):
-    pago = _pago_o_404(pago_id)
+def anular_pago_view(request, pago_uuid):
+    pago = _pago_o_404(pago_uuid)
     error = None
     motivo = ''
 
@@ -399,9 +409,9 @@ def reporte_mensual_view(request):
 
 @require_GET
 @modulo_requerido('pagos_actores')
-def detalle_horas_actor_view(request, actor_id):
+def detalle_horas_actor_view(request, actor_uuid):
     """HU-42: detalle de horas de un actor en el reporte mensual, solo lectura."""
-    actor = get_object_or_404(Actor.objects.select_related('usuario'), pk=actor_id)
+    actor = get_object_or_404(Actor.objects.select_related('usuario'), uuid=actor_uuid)
     form = ReportePeriodoForm(request.GET)
     if not form.is_valid():
         messages.error(request, 'Selecciona un período válido para ver el detalle.')
