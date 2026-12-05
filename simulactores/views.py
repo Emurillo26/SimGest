@@ -698,7 +698,9 @@ def cambiar_estado_solicitud_view(request, solicitud_uuid):
         (p. ej. Completada -> Pendiente se rechaza y el estado no cambia).
       - Pasar a Cancelada exige el motivo; se guarda, se le explica al cliente
         y se liberan las asignaciones de actores de esa solicitud.
-      - Pasar a En Revisión o Aprobada exige que la solicitud ya tenga escenario.
+      - Cada estado exige sus condiciones (Solicitud.motivo_no_puede_pasar_a):
+        Aprobada, escenario aceptado y fecha futura; Actor Asignado, todos los
+        actores pedidos; Confirmada, todos confirmados; Completada, evento ya realizado.
       - En todos los casos se notifica al cliente y se escribe en la bitácora.
     """
     solicitud = get_object_or_404(Solicitud.objects.select_related('cliente', 'escenario'), uuid=solicitud_uuid)
@@ -723,6 +725,11 @@ def cambiar_estado_solicitud_view(request, solicitud_uuid):
             f'No se permite cambiar de «{estado_anterior}» a «{nuevo_estado}». '
             f'La solicitud se mantiene en «{estado_anterior}».',
         )
+        return destino
+
+    problema = solicitud.motivo_no_puede_pasar_a(nuevo_estado)
+    if problema:
+        messages.error(request, f'{problema} La solicitud se mantiene en «{estado_anterior}».')
         return destino
 
     es_cancelacion = nuevo_estado == Solicitud.Estado.CANCELADA
@@ -1034,6 +1041,10 @@ def aprobar_escenario_view(request, solicitud_uuid):
     if request.method != 'POST' or not solicitud.esperando_aprobacion_cliente():
         if solicitud.plazo_aprobacion_vencido():
             messages.error(request, 'El plazo para aprobar o rechazar este escenario ya venció. Por favor contacta al administrador.')
+        return redirect('simulactores:detalle_solicitud', solicitud_uuid=solicitud.uuid)
+
+    if solicitud.fecha_evento < timezone.localdate():
+        messages.error(request, 'La fecha del evento ya pasó, así que esta solicitud ya no se puede aprobar.')
         return redirect('simulactores:detalle_solicitud', solicitud_uuid=solicitud.uuid)
 
     estado_anterior = solicitud.estado

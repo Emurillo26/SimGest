@@ -5,8 +5,11 @@ Cómo correrlas:  python manage.py test simulactores
 """
 from unittest import mock
 
+import datetime
+
 from django.core import mail
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Actor, Asignacion, Bitacora, Notificacion, Rol, Usuario
 from .tests import BaseSprint2
@@ -184,12 +187,18 @@ class HU30BandejaTests(BaseNotificaciones):
 class CorreosDeMovimientosTests(BaseNotificaciones):
 
 
+    def listo_para_aprobar(self):
+        # Fecha futura y plazo del cliente vencido: el administrador puede aprobar.
+        self.solicitud.estado = 'En Revisión'
+        self.solicitud.fecha_evento = timezone.localdate() + datetime.timedelta(days=30)
+        self.solicitud.fecha_limite_aprobacion = timezone.now() - datetime.timedelta(days=1)
+        self.solicitud.save()
+
     def correos_a(self, email):
         return [m for m in mail.outbox if m.to == [email]]
 
     def test_aprobar_la_solicitud_avisa_al_cliente_por_correo(self):
-        self.solicitud.estado = 'En Revisión'
-        self.solicitud.save()
+        self.listo_para_aprobar()
         mail.outbox.clear()
         self.client.post(reverse('simulactores:cambiar_estado_solicitud', args=[self.solicitud.uuid]),
                          {'estado': 'Aprobada'})
@@ -238,8 +247,7 @@ class CorreosDeMovimientosTests(BaseNotificaciones):
         self.assertIn('Solicitud cancelada en Simulactores', [m.subject for m in self.correos_a(self.cliente.email)])
 
     def test_si_el_correo_falla_queda_registrado_y_el_cambio_se_conserva(self):
-        self.solicitud.estado = 'En Revisión'
-        self.solicitud.save()
+        self.listo_para_aprobar()
         with mock.patch('simulactores.utils.send_mail', side_effect=OSError('SMTP caído')):
             self.client.post(reverse('simulactores:cambiar_estado_solicitud', args=[self.solicitud.uuid]),
                              {'estado': 'Aprobada'})

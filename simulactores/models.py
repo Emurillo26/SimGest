@@ -383,6 +383,47 @@ class Solicitud(models.Model):
     def puede_transicionar_a(self, nuevo_estado):
         return nuevo_estado in self.TRANSICIONES_VALIDAS.get(self.estado, set())
 
+    def motivo_no_puede_pasar_a(self, nuevo_estado):
+        """Condiciones de negocio de cada estado (se validan en el servidor).
+
+        Devuelve el texto del problema, o None si la solicitud cumple lo que el
+        estado exige. La tabla TRANSICIONES_VALIDAS dice a dónde se puede ir; esto
+        dice si, además, se cumplen los requisitos de llegar ahí.
+        """
+        E = self.Estado
+        hoy = timezone.localdate()
+
+        if nuevo_estado == E.APROBADA:
+            if self.fecha_evento < hoy:
+                return 'La fecha del evento ya pasó, así que la solicitud no se puede aprobar.'
+            if not self.escenario_id:
+                return 'Primero hay que asignar un escenario a la solicitud.'
+            if self.esperando_aprobacion_cliente():
+                return 'El cliente todavía no ha aceptado el escenario propuesto. La aprobación la hace el cliente.'
+
+        elif nuevo_estado == E.ACTOR_ASIGNADO:
+            vigentes = self.asignaciones.filter(estado__in=('Pendiente', 'Confirmada')).count()
+            faltan = self.cantidad_interpretes - vigentes
+            if faltan > 0:
+                return (
+                    f'Faltan {faltan} actor(es) por asignar de los {self.cantidad_interpretes} que pide la solicitud. '
+                    'Asígnalos desde «Asignar actor».'
+                )
+
+        elif nuevo_estado == E.CONFIRMADA:
+            vigentes = list(self.asignaciones.filter(estado__in=('Pendiente', 'Confirmada')))
+            if len(vigentes) < self.cantidad_interpretes:
+                return 'Todavía no están asignados todos los actores que pide la solicitud.'
+            sin_confirmar = [a for a in vigentes if a.estado != 'Confirmada']
+            if sin_confirmar:
+                return f'Faltan {len(sin_confirmar)} actor(es) por confirmar su participación.'
+
+        elif nuevo_estado == E.COMPLETADA:
+            if self.fecha_evento > hoy:
+                return 'La simulación todavía no se realiza: la fecha del evento es futura.'
+
+        return None
+
     def puede_cancelar(self):
 
         return self.estado in self.ESTADOS_CANCELABLES
