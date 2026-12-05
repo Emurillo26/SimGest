@@ -1,9 +1,48 @@
 import re
+import unicodedata
 
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
 from .models import Categoria, Escenario, Escuela, Rol, Solicitud, TipoSimulacion, Usuario
+
+
+def _normalizar_nombre(nombre):
+    """Minúsculas, sin tildes y con un solo espacio entre palabras («José  Pérez» == «jose perez»)."""
+    sin_tildes = ''.join(
+        c for c in unicodedata.normalize('NFD', nombre or '') if unicodedata.category(c) != 'Mn')
+    return ' '.join(sin_tildes.lower().split())
+
+
+def _solo_digitos(telefono):
+    return re.sub(r'\D', '', telefono or '')
+
+
+def usuario_duplicado_por_nombre(nombre, excluir_pk=None):
+    """Otra cuenta con el mismo nombre (sin importar tildes, mayúsculas ni espacios)."""
+    clave = _normalizar_nombre(nombre)
+    if not clave:
+        return None
+    candidatos = Usuario.objects.exclude(pk=excluir_pk) if excluir_pk else Usuario.objects.all()
+    for otro in candidatos.only('pk', 'nombre'):
+        if _normalizar_nombre(otro.nombre) == clave:
+            return otro
+    return None
+
+
+def usuario_duplicado_por_telefono(telefono, excluir_pk=None):
+    """Otra cuenta con el mismo teléfono (se comparan solo los dígitos)."""
+    clave = _solo_digitos(telefono)
+    if len(clave) < 7:
+        return None
+    candidatos = Usuario.objects.exclude(telefono__isnull=True).exclude(telefono='')
+    if excluir_pk:
+        candidatos = candidatos.exclude(pk=excluir_pk)
+    for otro in candidatos.only('pk', 'telefono'):
+        if _solo_digitos(otro.telefono) == clave:
+            return otro
+    return None
+
 
 
 class RegistroClienteForm(forms.Form):
@@ -75,6 +114,19 @@ class RegistroClienteForm(forms.Form):
             )
 
         return email
+
+    def clean_nombre(self):
+        nombre = ' '.join(self.cleaned_data['nombre'].split())
+        if usuario_duplicado_por_nombre(nombre):
+            raise forms.ValidationError(
+                'Ya existe una cuenta con ese nombre. Si es tuya, inicia sesión o recupera tu contraseña.')
+        return nombre
+
+    def clean_telefono(self):
+        telefono = (self.cleaned_data.get('telefono') or '').strip()
+        if telefono and usuario_duplicado_por_telefono(telefono):
+            raise forms.ValidationError('Ese teléfono ya está registrado en otra cuenta.')
+        return telefono
 
     def clean_password(self):
         password = self.cleaned_data.get("password")
@@ -162,11 +214,22 @@ class PerfilForm(forms.Form):
             **kwargs
         )
 
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        excluir = self._usuario.pk if self._usuario else None
+        if usuario_duplicado_por_nombre(nombre, excluir):
+            raise forms.ValidationError("Ya existe otra cuenta con ese nombre.")
+        return nombre
+
     def clean_telefono(self):
-        return (
+        telefono = (
             self.cleaned_data.get("telefono")
             or ""
         ).strip() or None
+        excluir = self._usuario.pk if self._usuario else None
+        if telefono and usuario_duplicado_por_telefono(telefono, excluir):
+            raise forms.ValidationError("Ese teléfono ya está registrado en otra cuenta.")
+        return telefono
 
 
 class CambiarPasswordForm(forms.Form):
