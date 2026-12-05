@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .asignacion_service import ESTADOS_VIGENTES
+from .asignacion_service import ESTADOS_VIGENTES, horario_cubierto
 from .models import Actor, Asignacion, Disponibilidad, Solicitud
 from .permisos import modulo_requerido
 
@@ -265,6 +265,123 @@ def eliminar_disponibilidad_view(request, bloque_uuid):
     return redirect('simulactores:mi_disponibilidad')
 
 
+# --- T07: atajos (libre/ocupada todo el día y vacaciones) -------------------
+
+DIA_INICIO = datetime.time(0, 0)
+DIA_FIN = datetime.time(23, 59)
+MAX_DIAS_VACACIONES = 60
+
+
+class AtajoDisponibilidadForm(forms.Form):
+    ACCIONES = (('libre_dia', 'Libre todo el día'), ('ocupada_dia', 'Ocupada todo el día'),
+                ('vacaciones', 'Vacaciones'))
+
+    accion = forms.ChoiceField(choices=ACCIONES)
+    fecha = forms.DateField(label='Fecha', input_formats=['%Y-%m-%d'])
+    fecha_hasta = forms.DateField(label='Hasta', required=False, input_formats=['%Y-%m-%d'])
+
+    def clean(self):
+        cleaned = super().clean()
+        accion, desde, hasta = cleaned.get('accion'), cleaned.get('fecha'), cleaned.get('fecha_hasta')
+        if not (accion and desde):
+            return cleaned
+        if accion == 'vacaciones':
+            if not hasta:
+                self.add_error('fecha_hasta', 'Indica la fecha final de las vacaciones.')
+                return cleaned
+        else:
+            hasta = desde
+        if desde < timezone.localdate():
+            self.add_error('fecha', 'No puedes registrar bloques en fechas pasadas.')
+        elif hasta < desde:
+            self.add_error('fecha_hasta', 'La fecha final no puede ser anterior a la inicial.')
+        elif (hasta - desde).days + 1 > MAX_DIAS_VACACIONES:
+            self.add_error('fecha_hasta', f'El máximo es de {MAX_DIAS_VACACIONES} días seguidos.')
+        cleaned['hasta'] = hasta
+        return cleaned
+
+
+def _huecos(inicio, fin, ocupados):
+    """Tramos de inicio-fin que no tocan ninguno de los tramos «ocupados» (lista de (desde, hasta))."""
+    huecos, actual = [], inicio
+    for desde, hasta in sorted(ocupados):
+        if hasta <= actual:
+            continue
+        if desde > actual:
+            huecos.append((actual, min(desde, fin)))
+        actual = max(actual, hasta)
+        if actual >= fin:
+            break
+    if actual < fin:
+        huecos.append((actual, fin))
+    return [(a, b) for a, b in huecos if a < b]
+
+
+def aplicar_atajo(actor, accion, desde, hasta):
+    """Aplica el atajo día por día. Devuelve (días_aplicados, días_con_simulación).
+
+    Si algún día tiene una simulación asignada, no se bloquea ninguno (nada se guarda a medias).
+    """
+    dias = [desde + datetime.timedelta(days=i) for i in range((hasta - desde).days + 1)]
+    L, B = Disponibilidad.TipoBloque.DISPONIBLE, Disponibilidad.TipoBloque.BLOQUEADO
+
+    if accion != 'libre_dia':
+        con_simulacion = [d for d in dias if simulaciones_en_rango(actor, d, DIA_INICIO, DIA_FIN).exists()]
+        if con_simulacion:
+            return 0, con_simulacion
+
+    with transaction.atomic():
+        for dia in dias:
+            del_dia = Disponibilidad.objects.filter(actor=actor, fecha=dia)
+            if accion == 'libre_dia':
+                # Se respeta lo ya bloqueado: solo se libera lo que no está ocupado.
+                for b in del_dia.filter(tipo_bloque=L):
+                    if not simulaciones_en_rango(actor, dia, b.hora_inicio, b.hora_fin).exists():
+                        b.delete()
+                ocupados = list(del_dia.values_list('hora_inicio', 'hora_fin'))
+                for inicio, fin in _huecos(DIA_INICIO, DIA_FIN, ocupados):
+                    Disponibilidad.objects.create(
+                        actor=actor, fecha=dia, hora_inicio=inicio, hora_fin=fin, tipo_bloque=L)
+            else:
+                del_dia.filter(tipo_bloque=B).delete()
+                Disponibilidad.objects.create(
+                    actor=actor, fecha=dia, hora_inicio=DIA_INICIO, hora_fin=DIA_FIN, tipo_bloque=B)
+                recortar_disponibilidad(actor, dia, DIA_INICIO, DIA_FIN)
+    return len(dias), []
+
+
+@modulo_requerido('disponibilidad_actor')
+@require_POST
+def atajo_disponibilidad_view(request):
+    actor = _actor_de(request)
+    if not actor:
+        return redirect('simulactores:mi_disponibilidad')
+
+    form = AtajoDisponibilidadForm(request.POST)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            messages.error(request, errores[0])
+        return redirect('simulactores:mi_disponibilidad')
+
+    accion, desde, hasta = form.cleaned_data['accion'], form.cleaned_data['fecha'], form.cleaned_data['hasta']
+    dias, conflictos = aplicar_atajo(actor, accion, desde, hasta)
+    if conflictos:
+        fechas = ', '.join(d.strftime('%d/%m/%Y') for d in conflictos)
+        messages.error(
+            request,
+            f'No se bloqueó nada: tienes simulaciones asignadas el {fechas}. '
+            'Debes gestionarlas primero.')
+    elif accion == 'libre_dia':
+        messages.success(request, f'Quedaste libre todo el día {desde.strftime("%d/%m/%Y")}'
+                                  ' (se respetaron tus horas ocupadas).')
+    elif accion == 'ocupada_dia':
+        messages.success(request, f'Quedaste ocupada todo el día {desde.strftime("%d/%m/%Y")}.')
+    else:
+        messages.success(request, f'Vacaciones registradas del {desde.strftime("%d/%m/%Y")} '
+                                  f'al {hasta.strftime("%d/%m/%Y")} ({dias} días bloqueados).')
+    return redirect('simulactores:mi_disponibilidad')
+
+
 # --- #38: consulta de disponibilidad del administrador ----------------------
 
 MENSAJE_SIN_ACTORES_FECHA = 'No hay actores disponibles para esta fecha'
@@ -314,7 +431,7 @@ class ConsultaDisponibilidadForm(forms.Form):
 def actores_disponibles(fecha, hora_inicio=None, hora_fin=None):
     """Actores activos con disponibilidad registrada para la fecha.
 
-    Con horario: solo los que tienen un bloque disponible que lo cubre completo,
+    Con horario: solo los que tienen bloques disponibles que lo cubren completo,
     sin bloqueos ni simulaciones que se crucen.
     Sin horario: todos los que registraron disponibilidad ese día, con sus
     compromisos (bloqueos y simulaciones) para que el administrador los vea.
@@ -330,8 +447,6 @@ def actores_disponibles(fecha, hora_inicio=None, hora_fin=None):
         .select_related('actor__usuario')
         .order_by('actor__usuario__nombre', 'hora_inicio')
     )
-    if hora_inicio and hora_fin:
-        bloques = bloques.filter(hora_inicio__lte=hora_inicio, hora_fin__gte=hora_fin)
 
     filas = {}
     for bloque in bloques:
@@ -339,6 +454,13 @@ def actores_disponibles(fecha, hora_inicio=None, hora_fin=None):
         if actor.pk not in filas:
             filas[actor.pk] = {'actor': actor, 'bloques': [], 'bloqueos': [], 'simulaciones': []}
         filas[actor.pk]['bloques'].append(bloque)
+
+    if hora_inicio and hora_fin:
+        # Varios bloques libres seguidos cuentan como uno solo (ej. 8-10 y 10-12 cubren 9-11).
+        filas = {
+            pk: fila for pk, fila in filas.items()
+            if horario_cubierto([(b.hora_inicio, b.hora_fin) for b in fila['bloques']], hora_inicio, hora_fin)
+        }
 
     for actor_id, fila in list(filas.items()):
         actor = fila['actor']

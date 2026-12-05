@@ -339,3 +339,130 @@ class ConsultaPorRangoTests(BaseDisponibilidad):
     def test_solo_el_administrador_consulta_rangos(self):
         self.client.force_login(self.usuario_actor)
         self.assertEqual(self.consultar(dias_hasta=3).status_code, 403)
+
+class T07FranjasYAtajosTests(BaseDisponibilidad):
+    """T07: varias franjas por día, atajos de día completo y vacaciones."""
+
+    url = reverse('simulactores:atajo_disponibilidad')
+
+    def hora(self, h):
+        return datetime.time(h)
+
+    def armar_ejemplo_del_documento(self):
+        # ocupada 9-15 y 19-22, libre 15-19
+        self.bloque(9, 15, 'Bloqueado')
+        self.bloque(15, 19, 'Disponible')
+        self.bloque(19, 22, 'Bloqueado')
+
+    def veredicto(self, inicio, fin):
+        solicitud = self.crear_solicitud(estado='Aprobada', fecha=self.fecha, hora=inicio)
+        solicitud.hora_fin = datetime.time(fin)
+        solicitud.save()
+        return servicio.validar_disponibilidad(self.actor, solicitud)
+
+    def test_ejemplo_del_documento_15_a_18_si_y_16_a_20_no(self):
+        self.armar_ejemplo_del_documento()
+        self.assertTrue(self.veredicto(15, 18).disponible)
+        self.assertFalse(self.veredicto(16, 20).disponible)
+
+    def test_los_bloques_no_se_pueden_cruzar(self):
+        self.armar_ejemplo_del_documento()
+        r = self.client.post(reverse('simulactores:mi_disponibilidad'), self.datos('14:00', '16:00', 'Disponible'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Disponibilidad.objects.filter(actor=self.actor).count(), 3)
+
+    def test_dos_bloques_libres_seguidos_cubren_una_simulacion(self):
+        self.bloque(8, 10)
+        self.bloque(10, 12)
+        self.assertTrue(self.veredicto(9, 11).disponible)
+
+    def test_con_un_hueco_entre_bloques_no_cubre(self):
+        self.bloque(8, 10)
+        self.bloque(11, 13)
+        self.assertFalse(self.veredicto(9, 12).disponible)
+
+    def test_la_consulta_del_admin_usa_los_bloques_seguidos(self):
+        from .disponibilidad_views import actores_disponibles
+        self.bloque(8, 10)
+        self.bloque(10, 12)
+        self.assertEqual(len(actores_disponibles(self.fecha, datetime.time(9), datetime.time(11))), 1)
+        self.assertEqual(len(actores_disponibles(self.fecha, datetime.time(9), datetime.time(13))), 0)
+
+    def test_libre_todo_el_dia(self):
+        r = self.client.post(self.url, {'accion': 'libre_dia', 'fecha': self.fecha.isoformat()})
+        self.assertEqual(r.status_code, 302)
+        b = Disponibilidad.objects.get(actor=self.actor, fecha=self.fecha)
+        self.assertEqual((b.tipo_bloque, b.hora_inicio, b.hora_fin),
+                         ('Disponible', datetime.time(0, 0), datetime.time(23, 59)))
+        self.assertTrue(self.veredicto(16, 20).disponible)
+
+    def test_libre_todo_el_dia_respeta_lo_ocupado(self):
+        self.bloque(9, 15, 'Bloqueado')
+        self.client.post(self.url, {'accion': 'libre_dia', 'fecha': self.fecha.isoformat()})
+        libres = list(Disponibilidad.objects.filter(actor=self.actor, tipo_bloque='Disponible')
+                      .order_by('hora_inicio').values_list('hora_inicio', 'hora_fin'))
+        self.assertEqual(libres, [(datetime.time(0, 0), datetime.time(9, 0)),
+                                  (datetime.time(15, 0), datetime.time(23, 59))])
+        self.assertFalse(self.veredicto(10, 12).disponible)
+        self.assertTrue(self.veredicto(16, 18).disponible)
+
+    def test_libre_todo_el_dia_no_duplica_si_se_repite(self):
+        for _ in range(2):
+            self.client.post(self.url, {'accion': 'libre_dia', 'fecha': self.fecha.isoformat()})
+        self.assertEqual(Disponibilidad.objects.filter(actor=self.actor).count(), 1)
+
+    def test_ocupada_todo_el_dia_reemplaza_lo_libre(self):
+        self.bloque(8, 18)
+        self.client.post(self.url, {'accion': 'ocupada_dia', 'fecha': self.fecha.isoformat()})
+        bloques = Disponibilidad.objects.filter(actor=self.actor, fecha=self.fecha)
+        self.assertEqual([b.tipo_bloque for b in bloques], ['Bloqueado'])
+        self.assertFalse(self.veredicto(9, 11).disponible)
+
+    def test_ocupada_todo_el_dia_se_rechaza_con_simulacion_asignada(self):
+        self.simulacion_asignada(hora=10)
+        self.bloque(8, 18)
+        r = self.client.post(self.url, {'accion': 'ocupada_dia', 'fecha': self.fecha.isoformat()}, follow=True)
+        self.assertFalse(Disponibilidad.objects.filter(actor=self.actor, tipo_bloque='Bloqueado').exists())
+        self.assertContains(r, 'tienes simulaciones asignadas')
+
+    def test_vacaciones_bloquean_el_rango(self):
+        desde = self.fecha
+        hasta = self.fecha + datetime.timedelta(days=5)
+        self.client.post(self.url, {'accion': 'vacaciones', 'fecha': desde.isoformat(),
+                                    'fecha_hasta': hasta.isoformat()})
+        dias = Disponibilidad.objects.filter(actor=self.actor, tipo_bloque='Bloqueado').count()
+        self.assertEqual(dias, 6)
+        self.assertFalse(self.veredicto(9, 11).disponible)
+
+    def test_vacaciones_no_se_aplican_si_un_dia_tiene_simulacion(self):
+        self.simulacion_asignada(hora=10)
+        self.client.post(self.url, {'accion': 'vacaciones', 'fecha': (self.fecha - datetime.timedelta(days=1)).isoformat(),
+                                    'fecha_hasta': (self.fecha + datetime.timedelta(days=1)).isoformat()})
+        self.assertFalse(Disponibilidad.objects.filter(actor=self.actor).exists())
+
+    def test_vacaciones_validan_las_fechas(self):
+        casos = [
+            {'accion': 'vacaciones', 'fecha': self.fecha.isoformat()},
+            {'accion': 'vacaciones', 'fecha': self.fecha.isoformat(),
+             'fecha_hasta': (self.fecha - datetime.timedelta(days=1)).isoformat()},
+            {'accion': 'vacaciones', 'fecha': (timezone.localdate() - datetime.timedelta(days=1)).isoformat(),
+             'fecha_hasta': self.fecha.isoformat()},
+            {'accion': 'vacaciones', 'fecha': self.fecha.isoformat(),
+             'fecha_hasta': (self.fecha + datetime.timedelta(days=90)).isoformat()},
+            {'accion': 'otra', 'fecha': self.fecha.isoformat()},
+        ]
+        for datos in casos:
+            self.client.post(self.url, datos)
+        self.assertFalse(Disponibilidad.objects.filter(actor=self.actor).exists())
+
+    def test_el_atajo_solo_acepta_post_y_solo_actores(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.client.force_login(self.cliente)
+        r = self.client.post(self.url, {'accion': 'libre_dia', 'fecha': self.fecha.isoformat()})
+        self.assertNotEqual(r.status_code, 200)
+        self.assertFalse(Disponibilidad.objects.exists())
+
+    def test_la_pantalla_muestra_los_atajos(self):
+        r = self.client.get(reverse('simulactores:mi_disponibilidad'))
+        for texto in ('Libre todo el día', 'Ocupada todo el día', 'Bloquear vacaciones'):
+            self.assertContains(r, texto)

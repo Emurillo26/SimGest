@@ -12,6 +12,7 @@ from .actor_views import (
 from .disponibilidad_views import (
     consulta_disponibilidad_view,
     editar_disponibilidad_view,
+    atajo_disponibilidad_view,
     eliminar_disponibilidad_view,
     mi_disponibilidad_view,
 )
@@ -240,6 +241,11 @@ urlpatterns = [
         name='mi_disponibilidad'
     ),
 
+    path(
+        'disponibilidad/atajo/',
+        atajo_disponibilidad_view,
+        name='atajo_disponibilidad'
+    ),
     path(
         'disponibilidad/<uuid:bloque_uuid>/editar/',
         editar_disponibilidad_view,

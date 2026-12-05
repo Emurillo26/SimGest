@@ -38,6 +38,12 @@
     html[data-tema="oscuro"] .md-tipo.ok:has(input:checked) { background: #17372a; } html[data-tema="oscuro"] .md-tipo.no:has(input:checked) { background: #3a1d1d; }
     html[data-tema="oscuro"] .md-vs .ok { background: #17372a; color: #8fe0b0; } html[data-tema="oscuro"] .md-vs .no { background: #3a1d1d; color: #ffb4a9; }
     html[data-tema="oscuro"] .md-vs p { color: #c5d1d9; } html[data-tema="oscuro"] .md-previa { background: #17372a; color: #8fe0b0; }
+    .md-atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .md-atajo { display: flex; flex-direction: column; gap: 12px; }
+    .md-atajo label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .md-atajo input[type=date] { width: 100%; padding: 9px 12px; border: 1px solid var(--borde-campo); border-radius: 12px; background: #fff; }
+    html[data-tema="oscuro"] .md-atajo input[type=date] { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
+    @media (max-width: 991.98px) { .md-atajos { grid-template-columns: 1fr; } }
     @media (max-width: 991.98px) { .md-grid, .md-campos, .md-tipos { grid-template-columns: 1fr; } }
   </style>
   {% include 'simulactores/_tema.html' %}
@@ -114,6 +120,32 @@
           <div class="md-caja no"><strong>Bloqueo (No disponible)</strong><p>Reserva horas en las que no puedes participar (por ejemplo, clases, trabajo u otros compromisos).</p></div>
         </aside>
         </div>
+
+        {% if not editando %}
+        <section class="caja" id="atajos">
+          <h2 class="md-titulo" style="font-size:1.1rem">Atajos</h2>
+          <p class="md-sub">Para no armar bloque por bloque. «Libre todo el día» respeta las horas que ya tienes ocupadas; «Ocupada todo el día» y «Vacaciones» no se pueden aplicar a días con simulaciones asignadas.</p>
+          <div class="md-atajos">
+            <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-atajo">
+              {% csrf_token %}
+              <div><label for="atajo-fecha">Un día</label><input type="date" id="atajo-fecha" name="fecha" required></div>
+              <div class="md-acciones">
+                <button type="submit" name="accion" value="libre_dia" class="btn btn-claro btn-pildora">Libre todo el día</button>
+                <button type="submit" name="accion" value="ocupada_dia" class="btn btn-claro btn-pildora">Ocupada todo el día</button>
+              </div>
+            </form>
+            <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-atajo">
+              {% csrf_token %}
+              <input type="hidden" name="accion" value="vacaciones">
+              <div class="md-campos" style="grid-template-columns: repeat(2, 1fr)">
+                <div><label for="vac-desde">Vacaciones desde</label><input type="date" id="vac-desde" name="fecha" required></div>
+                <div><label for="vac-hasta">Hasta</label><input type="date" id="vac-hasta" name="fecha_hasta" required></div>
+              </div>
+              <div class="md-acciones"><button type="submit" class="btn btn-granate btn-pildora">Bloquear vacaciones</button></div>
+            </form>
+          </div>
+        </section>
+        {% endif %}
 
         <script>
           (function () {

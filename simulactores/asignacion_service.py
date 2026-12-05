@@ -25,6 +25,22 @@ MENSAJE_SIN_ACTORES = (
 Disponibilidad_actor = namedtuple('Disponibilidad_actor', 'disponible motivo')
 
 
+def horario_cubierto(tramos, inicio, fin):
+    """True si los tramos (hora_inicio, hora_fin) juntos cubren todo el horario inicio-fin.
+
+    Dos bloques libres pegados (8:00-10:00 y 10:00-12:00) cuentan como uno solo.
+    """
+    actual = inicio
+    for desde, hasta in sorted(tramos):
+        if desde > actual:
+            break
+        if hasta > actual:
+            actual = hasta
+        if actual >= fin:
+            return True
+    return actual >= fin
+
+
 class AsignacionError(Exception):
     """Error de negocio que se le muestra tal cual al administrador."""
 
@@ -37,7 +53,7 @@ def validar_disponibilidad(actor, solicitud):
     Reglas, en este orden:
       1. El actor debe estar activo.
       2. No puede tener un bloqueo que se cruce con el horario.
-      3. Debe tener un bloque «Disponible» que cubra todo el horario.
+      3. Sus bloques «Disponible» (uno o varios seguidos) deben cubrir todo el horario.
       4. No puede tener otra simulación asignada que se cruce (conflicto de agenda).
     """
     if actor.estado != Actor.EstadoActor.ACTIVO:
@@ -52,11 +68,8 @@ def validar_disponibilidad(actor, solicitud):
     ).exists():
         return Disponibilidad_actor(False, 'El actor bloqueó esa fecha u horario.')
 
-    if not bloques.filter(
-        tipo_bloque=Disponibilidad.TipoBloque.DISPONIBLE,
-        hora_inicio__lte=solicitud.hora_inicio,
-        hora_fin__gte=solicitud.hora_fin,
-    ).exists():
+    libres = bloques.filter(tipo_bloque=Disponibilidad.TipoBloque.DISPONIBLE).values_list('hora_inicio', 'hora_fin')
+    if not horario_cubierto(libres, solicitud.hora_inicio, solicitud.hora_fin):
         return Disponibilidad_actor(
             False, 'El actor no tiene disponibilidad registrada para esa fecha y hora.'
         )
