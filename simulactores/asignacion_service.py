@@ -22,7 +22,8 @@ MENSAJE_SIN_ACTORES = (
     'para esta simulación.'
 )
 
-Disponibilidad_actor = namedtuple('Disponibilidad_actor', 'disponible motivo')
+# exceptuable: el único problema es que no marcó disponibilidad (T08 permite asignarlo como excepción).
+Disponibilidad_actor = namedtuple('Disponibilidad_actor', 'disponible motivo exceptuable', defaults=(False,))
 
 
 def horario_cubierto(tramos, inicio, fin):
@@ -71,7 +72,7 @@ def validar_disponibilidad(actor, solicitud):
     libres = bloques.filter(tipo_bloque=Disponibilidad.TipoBloque.DISPONIBLE).values_list('hora_inicio', 'hora_fin')
     if not horario_cubierto(libres, solicitud.hora_inicio, solicitud.hora_fin):
         return Disponibilidad_actor(
-            False, 'El actor no tiene disponibilidad registrada para esa fecha y hora.'
+            False, 'El actor no tiene disponibilidad registrada para esa fecha y hora.', True
         )
 
     conflicto = Asignacion.objects.filter(
@@ -146,6 +147,7 @@ def candidatos(solicitud, excluir_actor_ids=(), filtro=None):
             'habilidades': [h.nombre for h in actor.habilidades.all()],
             'disponible': veredicto.disponible,
             'motivo': veredicto.motivo,
+            'exceptuable': veredicto.exceptuable,
         })
     # Primero los disponibles.
     filas.sort(key=lambda f: (not f['disponible'], f['actor'].usuario.nombre))
@@ -163,7 +165,7 @@ def _nombre(actor):
 
 # --- HU-44: asignar ----------------------------------------------------------
 
-def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None):
+def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None, excepcion_manual=False):
     """Asigna un actor disponible a la solicitud. Devuelve la Asignacion creada.
 
     Si dos administradores asignan al mismo actor a la vez, gana el primero que
@@ -181,14 +183,19 @@ def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None):
         if cupos_libres(solicitud) == 0:
             raise AsignacionError('Esta solicitud ya tiene todos los actores que necesita.')
 
-        actor = _actor_validado(solicitud, actor_id)
+        # La excepción manual solo vale para cubrir a un actor que rechazó (reemplazo).
+        actor, es_excepcion = _actor_validado(
+            solicitud, actor_id, excepcion_manual=excepcion_manual and bool(rechazos(solicitud)))
         asignacion = Asignacion.objects.create(
             solicitud=solicitud, actor=actor,
             estado=Asignacion.Estado.PENDIENTE,
             tarifa_aplicada=_tarifa_para(actor, solicitud),
+            excepcion_manual=es_excepcion,
         )
 
         cambios = [('actor_asignado', None, _nombre(actor))]
+        if es_excepcion:
+            cambios.append(('excepcion_manual', None, 'Sí: sin disponibilidad marcada'))
         estado_anterior = solicitud.estado
         if cupos_libres(solicitud) == 0 and solicitud.estado != Solicitud.Estado.ACTOR_ASIGNADO:
             solicitud.estado = Solicitud.Estado.ACTOR_ASIGNADO
@@ -212,7 +219,8 @@ def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None):
 
 # --- HU-45: reasignar --------------------------------------------------------
 
-def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_origen=None):
+def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_origen=None,
+                    excepcion_manual=False):
     """Reemplaza a un actor ya asignado por otro disponible.
 
     La asignación anterior queda Cancelada (el actor anterior queda libre y la
@@ -238,7 +246,7 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
         if str(anterior.actor.uuid) == str(actor_id):
             raise AsignacionError('Elige un actor distinto al que vas a reemplazar.')
 
-        nuevo = _actor_validado(solicitud, actor_id)
+        nuevo, es_excepcion = _actor_validado(solicitud, actor_id, excepcion_manual=excepcion_manual)
 
         anterior.estado = Asignacion.Estado.CANCELADA
         anterior.save()
@@ -246,9 +254,12 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
             solicitud=solicitud, actor=nuevo,
             estado=Asignacion.Estado.PENDIENTE,
             tarifa_aplicada=_tarifa_para(nuevo, solicitud),
+            excepcion_manual=es_excepcion,
         )
 
         cambios = [('actor_asignado', _nombre(anterior.actor), _nombre(nuevo))]
+        if es_excepcion:
+            cambios.append(('excepcion_manual', None, 'Sí: sin disponibilidad marcada'))
         # El reemplazo debe confirmar su participación: vuelve a «Actor Asignado».
         if solicitud.estado != Solicitud.Estado.ACTOR_ASIGNADO:
             cambios.append(('estado', solicitud.estado, Solicitud.Estado.ACTOR_ASIGNADO))
@@ -270,8 +281,13 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
     return asignacion
 
 
-def _actor_validado(solicitud, actor_id):
-    """Bloquea la fila del actor y vuelve a validar su disponibilidad."""
+def _actor_validado(solicitud, actor_id, excepcion_manual=False):
+    """Bloquea la fila del actor y vuelve a validar su disponibilidad.
+
+    Devuelve (actor, es_excepcion). Con excepción manual se acepta a un actor que
+    solo falla por no haber marcado disponibilidad; un bloqueo, un conflicto de
+    agenda o un actor inactivo siguen impidiendo la asignación.
+    """
     try:
         actor = Actor.objects.select_for_update().select_related('usuario').get(uuid=actor_id)
     except (Actor.DoesNotExist, ValueError, TypeError, ValidationError):
@@ -281,6 +297,13 @@ def _actor_validado(solicitud, actor_id):
         raise AsignacionError(f'{_nombre(actor)} ya está asignado a esta solicitud.')
 
     veredicto = validar_disponibilidad(actor, solicitud)
-    if not veredicto.disponible:
-        raise AsignacionError(f'No se puede asignar a {_nombre(actor)}. {veredicto.motivo}')
-    return actor
+    if veredicto.disponible:
+        return actor, False
+    if veredicto.exceptuable and excepcion_manual:
+        return actor, True
+    if veredicto.exceptuable:
+        raise AsignacionError(
+            f'{_nombre(actor)} no tiene disponibilidad marcada para ese horario. Si ya lo coordinaste, '
+            'marca «Asignar como excepción manual».'
+        )
+    raise AsignacionError(f'No se puede asignar a {_nombre(actor)}. {veredicto.motivo}')

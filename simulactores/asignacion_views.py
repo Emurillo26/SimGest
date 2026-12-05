@@ -37,14 +37,15 @@ def asignar_actor_view(request, solicitud_uuid):
 
     if request.method == 'POST':
         try:
-            servicio.asignar_actor(
+            asignacion = servicio.asignar_actor(
                 solicitud, request.POST.get('actor'),
                 realizado_por=request.user, ip_origen=_ip(request),
+                excepcion_manual=request.POST.get('excepcion') == '1',
             )
         except AsignacionError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, 'Actor asignado correctamente. Se notificó al actor y al cliente.')
+            messages.success(request, _mensaje_exito('Actor asignado', asignacion))
             return _volver(solicitud)
 
     return _pantalla(request, solicitud, modo='asignar')
@@ -73,17 +74,23 @@ def reasignar_actor_view(request, solicitud_uuid):
 
     if request.method == 'POST':
         try:
-            servicio.reasignar_actor(
+            asignacion = servicio.reasignar_actor(
                 solicitud, request.POST.get('asignacion'), request.POST.get('actor'),
                 realizado_por=request.user, ip_origen=_ip(request),
+                excepcion_manual=request.POST.get('excepcion') == '1',
             )
         except AsignacionError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, 'Actor reasignado correctamente. Se notificó al cliente y al actor.')
+            messages.success(request, _mensaje_exito('Actor reasignado', asignacion))
             return _volver(solicitud)
 
     return _pantalla(request, solicitud, modo='reasignar', vigentes=vigentes)
+
+
+def _mensaje_exito(accion, asignacion):
+    extra = ' como excepción manual' if asignacion.excepcion_manual else ''
+    return f'{accion} correctamente{extra}. Se notificó al actor y al cliente.'
 
 
 def _pantalla(request, solicitud, modo, vigentes=()):
@@ -99,8 +106,14 @@ def _pantalla(request, solicitud, modo, vigentes=()):
         else:
             messages.error(request, 'Revisa los filtros: hay datos que no son válidos.')
     filas = servicio.candidatos(solicitud, excluir_actor_ids=salientes, filtro=filtro_aplicado)
-    hay_disponibles = any(f['disponible'] for f in filas)
     rechazos = servicio.rechazos(solicitud)
+    es_reemplazo = modo == 'reasignar' or bool(rechazos)
+    # En un reemplazo (T08) también se ofrecen los que solo no marcaron disponibilidad.
+    for f in filas:
+        f['seleccionable'] = f['disponible'] or (es_reemplazo and f['exceptuable'])
+    hay_disponibles = any(f['seleccionable'] for f in filas)
+    hay_excepciones = any(not f['disponible'] and f['seleccionable'] for f in filas)
+    solo_excepciones = hay_excepciones and not any(f['disponible'] for f in filas)
     return render(request, 'simulactores/asignar_actor.html', {
         'solicitud': solicitud,
         'modo': modo,
@@ -111,7 +124,10 @@ def _pantalla(request, solicitud, modo, vigentes=()):
         'mensaje_sin_actores': servicio.MENSAJE_SIN_ACTORES,
         'vigentes': vigentes,
         'rechazos': rechazos,
-        'es_reemplazo': modo == 'reasignar' or bool(rechazos),
+        'es_reemplazo': es_reemplazo,
+        'hay_excepciones': hay_excepciones,
+        'solo_excepciones': solo_excepciones,
+        'excepcion_marcada': request.POST.get('excepcion') == '1',
         'asignacion_elegida': request.POST.get('asignacion') or (str(vigentes[0].uuid) if len(vigentes) == 1 else ''),
         'actor_elegido': request.POST.get('actor', ''),
     })

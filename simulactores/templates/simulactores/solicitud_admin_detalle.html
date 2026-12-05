@@ -85,7 +85,7 @@
               <tbody>
                 {% for a in asignaciones %}
                 <tr>
-                  <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
+                  <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.excepcion_manual %}<small>Excepción manual</small>{% endif %}{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
                   <td>{% include 'simulactores/_estado_badge.html' with estado=a.estado %}</td>
                   <td>{% if a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                 </tr>
@@ -179,7 +179,7 @@
         <ul class="sd-linea">
           <li><time>{{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</time>Solicitud creada por {{ solicitud.cliente.nombre }}.</li>
           {% if solicitud.escenario %}<li><time>Escenario</time>Escenario propuesto: {{ solicitud.escenario.nombre }}.</li>{% endif %}
-          {% for a in solicitud.asignaciones.all %}<li><time>Asignación</time>{{ a.actor.usuario.nombre }}: {{ a.get_estado_display }}{% if a.estado == 'Rechazada' %} (rechazó la asignación){% endif %}.</li>{% endfor %}
+          {% for a in solicitud.asignaciones.all %}<li><time>Asignación</time>{{ a.actor.usuario.nombre }}: {{ a.get_estado_display }}{% if a.excepcion_manual %} (excepción manual){% endif %}{% if a.estado == 'Rechazada' %} (rechazó la asignación){% endif %}.</li>{% endfor %}
           <li><time>Estado actual</time>{{ solicitud.estado }}{% if solicitud.motivo_cancelacion %} · {{ solicitud.motivo_cancelacion }}{% endif %}</li>
         </ul>
       </section>

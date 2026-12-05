@@ -45,6 +45,15 @@ def avisar_cambio_de_asignacion(sender, instance, created, raw=False, **kwargs):
     solicitud = instance.solicitud
 
     # Escenario 1: nueva asignación.
+    if created and instance.estado in ESTADOS_ASIGNACION_VIGENTE and instance.excepcion_manual:
+        notificar(
+            usuario,
+            f'Te asignamos como reemplazo en la simulación {_resumen(solicitud)}, aunque no tenías '
+            'disponibilidad marcada en ese horario. Confírmala o recházala desde tu panel.',
+            asunto='Te asignamos como reemplazo',
+            enlace=_enlace_actor(),
+        )
+        return
     if created and instance.estado in ESTADOS_ASIGNACION_VIGENTE:
         notificar(
             usuario,

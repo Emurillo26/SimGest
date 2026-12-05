@@ -484,6 +484,8 @@ class Asignacion(models.Model):
     hora_inicio_real = models.TimeField(null=True, blank=True)
     hora_fin_real = models.TimeField(null=True, blank=True)
     tarifa_aplicada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # T08: reemplazo asignado por el admin aunque el actor no tenía disponibilidad marcada.
+    excepcion_manual = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'asignacion'

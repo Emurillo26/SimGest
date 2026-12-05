@@ -81,6 +81,11 @@
         {% endif %}
 
         {% if filas and hay_disponibles %}
+          {% if solo_excepciones %}
+            <div class="alert alert-warning m-3 mb-0" role="alert">
+              <strong>No hay actores disponibles</strong> para el {{ solicitud.fecha_evento|date:"d/m/Y" }} de {{ solicitud.hora_inicio|time:"H:i" }} a {{ solicitud.hora_fin|time:"H:i" }}. Revisa fechas alternativas o asigna como excepción manual a un actor que no marcó disponibilidad.{% if rechazos %} Recuerda que quien rechazó la simulación no se vuelve a ofrecer.{% endif %}
+            </div>
+          {% endif %}
           <div class="table-responsive">
             <table class="table align-middle">
               <thead>
@@ -91,7 +96,7 @@
                 <tr class="actor-fila {% if not f.disponible %}no-disponible{% endif %}">
                   <td>
                     <input type="radio" name="actor" value="{{ f.actor.uuid }}" id="actor-{{ f.actor.uuid }}"
-                           {% if not f.disponible %}disabled{% endif %}
+                           {% if not f.seleccionable %}disabled{% endif %}
                            {% if actor_elegido == f.actor.uuid|stringformat:"s" %}checked{% endif %}
                            aria-label="Elegir a {{ f.actor.usuario.nombre }}">
                   </td>
@@ -102,6 +107,9 @@
                   <td>
                     {% if f.disponible %}
                       <span class="etiqueta-disp si">✓ Disponible</span>
+                    {% elif f.seleccionable %}
+                      <span class="etiqueta-disp no">Sin disponibilidad marcada</span>
+                      <div class="actor-motivo">Se puede asignar como excepción manual.</div>
                     {% else %}
                       <span class="etiqueta-disp no">No disponible</span>
                       <div class="actor-motivo">{{ f.motivo }}</div>
@@ -112,6 +120,17 @@
               </tbody>
             </table>
           </div>
+          {% if hay_excepciones %}
+            <div class="px-3 pt-3">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="excepcion" value="1" id="id_excepcion" {% if excepcion_marcada %}checked{% endif %}>
+                <label class="form-check-label" for="id_excepcion">
+                  <strong>Asignar como excepción manual.</strong>
+                  Úsalo solo si el actor elegido no marcó disponibilidad pero ya coordinaste con él. Quedará registrado y se le notificará.
+                </label>
+              </div>
+            </div>
+          {% endif %}
           <div class="p-3 d-flex gap-2 justify-content-end">
             <a href="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}" class="btn-contorno">Volver al detalle</a>
             <button type="submit" class="btn btn-granate btn-pildora">{% if es_reemplazo %}Confirmar reemplazo{% else %}Asignar actor{% endif %}</button>
