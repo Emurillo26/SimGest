@@ -1,111 +1,234 @@
-"""HU-45: exportación del reporte mensual de horas y pagos a Excel o PDF.
+"""HU-45: exportación del reporte de horas y pagos a Excel o PDF.
 
-Este módulo no toca la base de datos por su cuenta: recibe el resultado de
-pagos_service.reporte_mensual(mes, anio) y arma las filas y los archivos.
+Recibe el mismo resultado que se muestra en pantalla (pagos_views.generar_reporte),
+así que respeta el período (semana, mes o trimestre) y el filtro por actor.
 """
 from decimal import Decimal
 from io import BytesIO
 
-from . import pagos_service as servicio
-
-MESES = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
-    'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-]
-
-ENCABEZADOS = ['Actor', 'Fecha', 'Horas', 'Tarifa por hora', 'Monto', 'Estado del pago']
 COLOR_MARCA = '79242F'
+NOTA_CALCULO = (
+    'Cálculo: (horas de simulación + 1 h de preparación) × tarifa por hora de la modalidad, '
+    'fijada al crear la solicitud. Una simulación está pagada cuando quedó incluida en un pago registrado.'
+)
 
-
-def nombre_mes(mes):
-    return MESES[int(mes) - 1]
+ENCABEZADOS_RESUMEN = [
+    'Actor', 'Simulaciones', 'Horas de simulación', 'Horas de preparación', 'Horas pagables',
+    'Monto', 'Pagado', 'Pendiente', 'Estado',
+]
+ENCABEZADOS = [
+    'Actor', 'Solicitud', 'Fecha', 'Inicio', 'Fin', 'Modalidad', 'Escuela',
+    'Horas de simulación', 'Preparación', 'Horas pagables', 'Tarifa por hora', 'Subtotal', 'Estado del pago',
+]
 
 
 def nombre_archivo(resultado, extension):
-    return f"reporte_horas_pagos_{resultado['anio']}-{int(resultado['mes']):02d}.{extension}"
-
-
-def estado_pago(actor, mes, anio):
-    """Estado del pago del actor en el período: Pendiente si aún no hay pago."""
-    pago = servicio.pago_del_periodo(actor, mes, anio)
-    if pago is None:
-        return 'Pendiente'
-    return pago.get_estado_display()
+    desde = resultado['desde']
+    if resultado['tipo'] == 'semana':
+        sufijo = f'semana_{desde:%Y-%m-%d}'
+    elif resultado['tipo'] == 'trimestre':
+        sufijo = f'{desde.year}-T{(desde.month - 1) // 3 + 1}'
+    else:
+        sufijo = f'{desde:%Y-%m}'
+    return f'reporte_horas_pagos_{sufijo}.{extension}'
 
 
 def filas_exportacion(resultado):
-    """Una fila por simulación ejecutada, con el estado de pago de su actor."""
-    mes, anio = resultado['mes'], resultado['anio']
+    """Una fila por simulación ejecutada, con el estado de pago de esa simulación."""
     filas = []
     for fila_actor in resultado['filas']:
-        actor = fila_actor['actor']
-        estado = estado_pago(actor, mes, anio)
         for item in fila_actor['detalle']:
-            asignacion = item['asignacion']
+            solicitud = item['solicitud']
+            desglose = item['desglose']
             filas.append({
-                'actor': actor.usuario.nombre,
-                'fecha': asignacion.solicitud.fecha_evento,
-                'horas': item['horas'],
-                'tarifa': item['desglose']['tarifa'],
-                'monto': item['monto'],
-                'estado': estado,
+                'actor': fila_actor['actor'].usuario.nombre,
+                'solicitud': solicitud.numero_solicitud,
+                'fecha': solicitud.fecha_evento,
+                'inicio': item['inicio'],
+                'fin': item['fin'],
+                'modalidad': solicitud.get_modalidad_display(),
+                'escuela': solicitud.escuela.nombre if solicitud.escuela_id else '—',
+                'horas': desglose['horas'],
+                'preparacion': desglose['preparacion'],
+                'horas_pago': desglose['horas_pago'],
+                'tarifa': desglose['tarifa'],
+                'monto': desglose['monto'],
+                'estado': item['estado_pago'],
             })
     return filas
+
+
+def filas_resumen(resultado):
+    return [{
+        'actor': f['actor'].usuario.nombre,
+        'simulaciones': len(f['detalle']),
+        'horas': f['horas'],
+        'preparacion': f['horas_pago'] - f['horas'],
+        'horas_pago': f['horas_pago'],
+        'monto': f['monto'],
+        'pagado': f['pagado'],
+        'pendiente': f['pendiente'],
+        'estado': f['estado_pago'],
+    } for f in resultado['filas']]
+
+
+def datos_encabezado(resultado):
+    """Líneas de contexto que van arriba en los dos formatos."""
+    lineas = [
+        ('Período', f"{resultado['etiqueta']} ({resultado['desde']:%d/%m/%Y} al {resultado['hasta']:%d/%m/%Y})"),
+        ('Actor', resultado['actor'].usuario.nombre if resultado.get('actor') else 'Todos'),
+    ]
+    if resultado.get('generado_el'):
+        lineas.append(('Generado', f"{resultado['generado_el']:%d/%m/%Y %H:%M} por {resultado.get('generado_por', '')}"))
+    return lineas
+
+
+def totales(resultado):
+    return [
+        ('Simulaciones ejecutadas', resultado['simulaciones']),
+        ('Participaciones de actores', resultado['participaciones']),
+        ('Horas de simulación', resultado['total_horas']),
+        ('Horas de preparación', resultado['total_horas_pago'] - resultado['total_horas']),
+        ('Horas pagables', resultado['total_horas_pago']),
+        ('Total del período', resultado['total_monto']),
+        ('Pagado', resultado['total_pagado']),
+        ('Pendiente', resultado['total_pendiente']),
+    ]
 
 
 def _decimal(valor):
     return Decimal(str(valor))
 
 
-def generar_excel(resultado, filas):
+# --- Excel -------------------------------------------------------------------
+
+def generar_excel(resultado):
     from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
 
+    COLONES = '"₡"#,##0.00'
+    HORAS = '0.00'
+    negrita = Font(bold=True)
+    relleno_total = PatternFill('solid', fgColor='E6EEF2')
+    borde = Border(top=Side(style='thin', color='999999'))
+
+    def encabezados(hoja, fila, textos):
+        for col, texto in enumerate(textos, start=1):
+            celda = hoja.cell(row=fila, column=col, value=texto)
+            celda.font = Font(bold=True, color='FFFFFF')
+            celda.fill = PatternFill('solid', fgColor=COLOR_MARCA)
+            celda.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+        hoja.row_dimensions[fila].height = 30
+
+    def anchos(hoja, valores):
+        for col, ancho in enumerate(valores, start=1):
+            hoja.column_dimensions[get_column_letter(col)].width = ancho
+
+    def fila_total(hoja, fila, etiqueta, valores):
+        hoja.cell(row=fila, column=1, value=etiqueta)
+        for col, (valor, formato) in valores.items():
+            hoja.cell(row=fila, column=col, value=float(valor)).number_format = formato
+        for col in range(1, hoja.max_column + 1):
+            celda = hoja.cell(row=fila, column=col)
+            celda.font = negrita
+            celda.fill = relleno_total
+            celda.border = borde
+
     libro = Workbook()
+
+    # Hoja 1: resumen del período y por actor
     hoja = libro.active
-    hoja.title = 'Reporte mensual'
-
-    titulo = f"Reporte mensual de horas y pagos - {nombre_mes(resultado['mes'])} {resultado['anio']}"
-    hoja['A1'] = titulo
+    hoja.title = 'Resumen'
+    hoja['A1'] = 'Reporte de horas y pagos de actores'
     hoja['A1'].font = Font(bold=True, size=14, color=COLOR_MARCA)
+    fila = 2
+    for etiqueta, valor in datos_encabezado(resultado):
+        hoja.cell(row=fila, column=1, value=etiqueta).font = negrita
+        hoja.cell(row=fila, column=2, value=valor)
+        fila += 1
+    hoja.cell(row=fila, column=1, value=NOTA_CALCULO).font = Font(italic=True, color='555555')
+    fila += 2
 
-    for col, texto in enumerate(ENCABEZADOS, start=1):
-        celda = hoja.cell(row=3, column=col, value=texto)
-        celda.font = Font(bold=True, color='FFFFFF')
-        celda.fill = PatternFill('solid', fgColor=COLOR_MARCA)
-        celda.alignment = Alignment(horizontal='center')
+    for etiqueta, valor in totales(resultado):
+        hoja.cell(row=fila, column=1, value=etiqueta).font = negrita
+        celda = hoja.cell(row=fila, column=2, value=float(valor) if isinstance(valor, Decimal) else valor)
+        if 'Horas' in etiqueta:
+            celda.number_format = HORAS
+        elif isinstance(valor, Decimal):
+            celda.number_format = COLONES
+        fila += 1
+    fila += 1
 
-    fila_excel = 4
-    for fila in filas:
-        hoja.cell(row=fila_excel, column=1, value=fila['actor'])
-        hoja.cell(row=fila_excel, column=2, value=fila['fecha']).number_format = 'DD/MM/YYYY'
-        hoja.cell(row=fila_excel, column=3, value=float(fila['horas'])).number_format = '0.00'
-        hoja.cell(row=fila_excel, column=4, value=float(fila['tarifa'])).number_format = '"₡"#,##0.00'
-        hoja.cell(row=fila_excel, column=5, value=float(fila['monto'])).number_format = '"₡"#,##0.00'
-        hoja.cell(row=fila_excel, column=6, value=fila['estado'])
-        fila_excel += 1
+    encabezados(hoja, fila, ENCABEZADOS_RESUMEN)
+    hoja.freeze_panes = None
+    fila += 1
+    for r in filas_resumen(resultado):
+        valores = [r['actor'], r['simulaciones'], r['horas'], r['preparacion'], r['horas_pago'],
+                   r['monto'], r['pagado'], r['pendiente'], r['estado']]
+        for col, valor in enumerate(valores, start=1):
+            celda = hoja.cell(row=fila, column=col, value=float(valor) if isinstance(valor, Decimal) else valor)
+            celda.number_format = HORAS if col in (3, 4, 5) else COLONES if col in (6, 7, 8) else 'General'
+        fila += 1
+    fila_total(hoja, fila, 'Total', {
+        2: (resultado['participaciones'], '0'),
+        3: (resultado['total_horas'], HORAS),
+        4: (resultado['total_horas_pago'] - resultado['total_horas'], HORAS),
+        5: (resultado['total_horas_pago'], HORAS),
+        6: (resultado['total_monto'], COLONES),
+        7: (resultado['total_pagado'], COLONES),
+        8: (resultado['total_pendiente'], COLONES),
+    })
+    anchos(hoja, [30, 26, 14, 14, 14, 16, 16, 16, 12])
 
-    hoja.cell(row=fila_excel, column=1, value='Total').font = Font(bold=True)
-    total_horas = hoja.cell(row=fila_excel, column=3, value=float(resultado['total_horas']))
-    total_horas.number_format = '0.00'
-    total_horas.font = Font(bold=True)
-    total_monto = hoja.cell(row=fila_excel, column=5, value=float(resultado['total_monto']))
-    total_monto.number_format = '"₡"#,##0.00'
-    total_monto.font = Font(bold=True)
-
-    for col, ancho in enumerate([30, 14, 10, 18, 18, 18], start=1):
-        hoja.column_dimensions[get_column_letter(col)].width = ancho
+    # Hoja 2: una fila por simulación, con subtotal por actor
+    hoja = libro.create_sheet('Detalle')
+    encabezados(hoja, 1, ENCABEZADOS)
+    hoja.freeze_panes = 'A2'
+    fila = 2
+    for fila_actor in resultado['filas']:
+        nombre = fila_actor['actor'].usuario.nombre
+        for r in (x for x in filas_exportacion(resultado) if x['actor'] == nombre):
+            valores = [r['actor'], r['solicitud'], r['fecha'], r['inicio'], r['fin'], r['modalidad'],
+                       r['escuela'], r['horas'], r['preparacion'], r['horas_pago'], r['tarifa'],
+                       r['monto'], r['estado']]
+            for col, valor in enumerate(valores, start=1):
+                celda = hoja.cell(row=fila, column=col, value=float(valor) if isinstance(valor, Decimal) else valor)
+                if col == 3:
+                    celda.number_format = 'DD/MM/YYYY'
+                elif col in (4, 5):
+                    celda.number_format = 'HH:MM'
+                elif col in (8, 9, 10):
+                    celda.number_format = HORAS
+                elif col in (11, 12):
+                    celda.number_format = COLONES
+            fila += 1
+        fila_total(hoja, fila, f'Subtotal {nombre}', {
+            8: (fila_actor['horas'], HORAS),
+            9: (fila_actor['horas_pago'] - fila_actor['horas'], HORAS),
+            10: (fila_actor['horas_pago'], HORAS),
+            12: (fila_actor['monto'], COLONES),
+        })
+        fila += 1
+    fila_total(hoja, fila, 'Total', {
+        8: (resultado['total_horas'], HORAS),
+        9: (resultado['total_horas_pago'] - resultado['total_horas'], HORAS),
+        10: (resultado['total_horas_pago'], HORAS),
+        12: (resultado['total_monto'], COLONES),
+    })
+    anchos(hoja, [28, 14, 12, 8, 8, 12, 24, 12, 12, 12, 14, 14, 14])
 
     salida = BytesIO()
     libro.save(salida)
     return salida.getvalue()
 
 
-def generar_pdf(resultado, filas):
+# --- PDF ---------------------------------------------------------------------
+
+def generar_pdf(resultado):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import cm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -113,50 +236,119 @@ def generar_pdf(resultado, filas):
         # Helvetica no trae el símbolo ₡, por eso el PDF usa el código CRC.
         return f"CRC {_decimal(valor):,.2f}"
 
+    def horas(valor):
+        return f"{_decimal(valor):.2f}"
+
+    estilos = getSampleStyleSheet()
+    marca = colors.HexColor(f'#{COLOR_MARCA}')
+    celda = ParagraphStyle('celda', parent=estilos['Normal'], fontSize=8, leading=9.5)
+    nota = ParagraphStyle('nota', parent=estilos['Normal'], fontSize=8, textColor=colors.HexColor('#555555'))
+    subtitulo = ParagraphStyle('subtitulo', parent=estilos['Heading3'], textColor=marca, spaceBefore=10)
+
+    def estilo_tabla(con_total=True, filas_subtotal=()):
+        reglas = [
+            ('BACKGROUND', (0, 0), (-1, 0), marca),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 8),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('GRID', (0, 0), (-1, -1), 0.3, colors.grey),
+            ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F3F6F8')]),
+        ]
+        for i in filas_subtotal:
+            reglas += [('BACKGROUND', (0, i), (-1, i), colors.HexColor('#E6EEF2')),
+                       ('FONTNAME', (0, i), (-1, i), 'Helvetica-Bold')]
+        if con_total:
+            reglas += [('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#D5E1E8')),
+                       ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold')]
+        return TableStyle(reglas)
+
     salida = BytesIO()
     doc = SimpleDocTemplate(
         salida, pagesize=landscape(A4),
-        leftMargin=1.5 * cm, rightMargin=1.5 * cm, topMargin=1.5 * cm, bottomMargin=1.5 * cm,
+        leftMargin=1.2 * cm, rightMargin=1.2 * cm, topMargin=1.2 * cm, bottomMargin=1.2 * cm,
         title=nombre_archivo(resultado, 'pdf'),
     )
-    estilos = getSampleStyleSheet()
-    marca = colors.HexColor(f'#{COLOR_MARCA}')
 
-    elementos = [
-        Paragraph(
-            f"Reporte mensual de horas y pagos - {nombre_mes(resultado['mes'])} {resultado['anio']}",
-            estilos['Title'],
-        ),
-        Spacer(1, 0.4 * cm),
-    ]
+    elementos = [Paragraph('Reporte de horas y pagos de actores', estilos['Title'])]
+    for etiqueta, valor in datos_encabezado(resultado):
+        elementos.append(Paragraph(f'<b>{etiqueta}:</b> {valor}', estilos['Normal']))
+    elementos += [Spacer(1, 0.15 * cm), Paragraph(NOTA_CALCULO, nota)]
 
-    datos = [ENCABEZADOS]
-    for fila in filas:
-        datos.append([
-            fila['actor'],
-            fila['fecha'].strftime('%d/%m/%Y'),
-            f"{_decimal(fila['horas']):.2f}",
-            colones(fila['tarifa']),
-            colones(fila['monto']),
-            fila['estado'],
-        ])
-    datos.append([
-        'Total', '', f"{_decimal(resultado['total_horas']):.2f}", '',
-        colones(resultado['total_monto']), '',
-    ])
-
-    tabla = Table(datos, repeatRows=1, colWidths=[7 * cm, 3 * cm, 2.5 * cm, 4 * cm, 4.5 * cm, 4 * cm])
+    # Totales del período
+    elementos.append(Paragraph('Resumen del período', subtitulo))
+    datos = [[], []]
+    for etiqueta, valor in totales(resultado):
+        datos[0].append(Paragraph(f'<b>{etiqueta}</b>', celda))
+        if isinstance(valor, Decimal):
+            datos[1].append(horas(valor) if 'Horas' in etiqueta else colones(valor))
+        else:
+            datos[1].append(str(valor))
+    tabla = Table(datos, colWidths=[3.4 * cm] * 8)
     tabla.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), marca),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#F3F6F8')),
+        ('GRID', (0, 0), (-1, -1), 0.3, colors.grey),
         ('FONTSIZE', (0, 0), (-1, -1), 9),
-        ('ALIGN', (2, 0), (4, -1), 'RIGHT'),
-        ('GRID', (0, 0), (-1, -1), 0.4, colors.grey),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -2), [colors.white, colors.HexColor('#F3F6F8')]),
-        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#E6EEF2')),
+        ('ALIGN', (0, 1), (-1, 1), 'CENTER'),
     ]))
     elementos.append(tabla)
-    doc.build(elementos)
+
+    # Resumen por actor
+    elementos.append(Paragraph('Resumen por actor', subtitulo))
+    datos = [[Paragraph(f'<font color="white"><b>{t}</b></font>', celda) for t in ENCABEZADOS_RESUMEN]]
+    for r in filas_resumen(resultado):
+        datos.append([Paragraph(r['actor'], celda), r['simulaciones'], horas(r['horas']), horas(r['preparacion']),
+                      horas(r['horas_pago']), colones(r['monto']), colones(r['pagado']),
+                      colones(r['pendiente']), r['estado']])
+    datos.append(['Total', resultado['participaciones'], horas(resultado['total_horas']),
+                  horas(resultado['total_horas_pago'] - resultado['total_horas']),
+                  horas(resultado['total_horas_pago']), colones(resultado['total_monto']),
+                  colones(resultado['total_pagado']), colones(resultado['total_pendiente']), ''])
+    tabla = Table(datos, repeatRows=1, colWidths=[
+        5.6 * cm, 2.6 * cm, 2.4 * cm, 2.4 * cm, 2.4 * cm, 3.2 * cm, 3.2 * cm, 3.2 * cm, 2.2 * cm])
+    estilo = estilo_tabla()
+    estilo.add('ALIGN', (1, 1), (7, -1), 'RIGHT')
+    tabla.setStyle(estilo)
+    elementos.append(tabla)
+
+    # Detalle por simulación, agrupado por actor
+    elementos.append(Paragraph('Detalle por simulación', subtitulo))
+    encabezados = ['Actor', 'Solicitud', 'Fecha', 'Horario', 'Modalidad', 'Escuela', 'Horas sim.',
+                   'Prep.', 'Horas pag.', 'Tarifa/h', 'Subtotal', 'Estado']
+    datos = [[Paragraph(f'<font color="white"><b>{t}</b></font>', celda) for t in encabezados]]
+    subtotales = []
+    todas = filas_exportacion(resultado)
+    for fila_actor in resultado['filas']:
+        nombre = fila_actor['actor'].usuario.nombre
+        for r in (x for x in todas if x['actor'] == nombre):
+            datos.append([
+                Paragraph(r['actor'], celda), r['solicitud'], r['fecha'].strftime('%d/%m/%Y'),
+                f"{r['inicio']:%H:%M} - {r['fin']:%H:%M}", r['modalidad'], Paragraph(r['escuela'], celda),
+                horas(r['horas']), horas(r['preparacion']), horas(r['horas_pago']),
+                colones(r['tarifa']), colones(r['monto']), r['estado'],
+            ])
+        datos.append([Paragraph(f'<b>Subtotal {nombre}</b>', celda), '', '', '', '', '',
+                      horas(fila_actor['horas']), horas(fila_actor['horas_pago'] - fila_actor['horas']),
+                      horas(fila_actor['horas_pago']), '', colones(fila_actor['monto']), fila_actor['estado_pago']])
+        subtotales.append(len(datos) - 1)
+    datos.append(['Total', '', '', '', '', '', horas(resultado['total_horas']),
+                  horas(resultado['total_horas_pago'] - resultado['total_horas']),
+                  horas(resultado['total_horas_pago']), '', colones(resultado['total_monto']), ''])
+    tabla = Table(datos, repeatRows=1, colWidths=[
+        4.2 * cm, 2.3 * cm, 1.9 * cm, 2.2 * cm, 1.9 * cm, 3.6 * cm, 1.6 * cm, 1.3 * cm, 1.6 * cm,
+        2.4 * cm, 2.6 * cm, 1.7 * cm])
+    estilo = estilo_tabla(filas_subtotal=subtotales)
+    estilo.add('ALIGN', (6, 1), (10, -1), 'RIGHT')
+    tabla.setStyle(estilo)
+    elementos.append(tabla)
+
+    def pie(lienzo, documento):
+        lienzo.saveState()
+        lienzo.setFont('Helvetica', 7.5)
+        lienzo.setFillColor(colors.grey)
+        lienzo.drawString(1.2 * cm, 0.7 * cm, f"SimGest · {resultado['etiqueta']}")
+        lienzo.drawRightString(landscape(A4)[0] - 1.2 * cm, 0.7 * cm, f'Página {documento.page}')
+        lienzo.restoreState()
+
+    doc.build(elementos, onFirstPage=pie, onLaterPages=pie)
     return salida.getvalue()

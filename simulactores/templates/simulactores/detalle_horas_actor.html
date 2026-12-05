@@ -18,9 +18,9 @@
       <header class="panel-encabezado">
         <div>
           <h1>Detalle de horas: {{ actor.usuario.nombre }}</h1>
-          <p>Simulaciones ejecutadas en {{ mes_nombre }} {{ anio }}. Cada monto usa la tarifa vigente en la fecha de la simulación.</p>
+          <p>Simulaciones ejecutadas · {{ etiqueta }}. Cada simulación se paga con sus horas más 1 h de preparación, a la tarifa vigente en su fecha.</p>
         </div>
-        <a href="{% url 'simulactores:reporte_mensual_actores' %}?mes={{ mes }}&anio={{ anio }}" class="btn btn-claro btn-pildora">Volver al reporte</a>
+        <a href="{% url 'simulactores:reporte_mensual_actores' %}?{{ consulta_periodo }}" class="btn btn-claro btn-pildora">Volver al reporte</a>
       </header>
 
       {% if filas %}
@@ -31,11 +31,11 @@
           </div>
           <div class="resumen-item">
             <div class="valor">{{ total_horas|floatformat:2 }} h</div>
-            <div class="etiqueta">Horas ejecutadas</div>
+            <div class="etiqueta">Horas de simulación ({{ total_horas_pago|floatformat:2 }} h pagables)</div>
           </div>
           <div class="resumen-item">
             <div class="valor">₡{{ total_monto|floatformat:2 }}</div>
-            <div class="etiqueta">Monto total</div>
+            <div class="etiqueta">Monto total · pendiente ₡{{ total_pendiente|floatformat:2 }}</div>
           </div>
         </div>
 
@@ -45,7 +45,7 @@
               <thead>
                 <tr>
                   <th>Simulación</th><th>Fecha</th><th>Inicio</th><th>Fin</th><th>Duración</th>
-                  <th>Preparación</th><th class="col-monto">Tarifa / hora</th><th class="col-monto">Subtotal</th>
+                  <th>Preparación</th><th>Horas pagables</th><th class="col-monto">Tarifa / hora</th><th class="col-monto">Subtotal</th><th>Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -57,8 +57,10 @@
                     <td>{{ fila.fin|time:"H:i" }}</td>
                     <td>{{ fila.desglose.horas|floatformat:2 }} h</td>
                     <td>{{ fila.desglose.preparacion|floatformat:0 }} h</td>
+                    <td>{{ fila.desglose.horas_pago|floatformat:2 }} h</td>
                     <td class="col-monto">₡{{ fila.desglose.tarifa|floatformat:2 }}</td>
                     <td class="col-monto">₡{{ fila.desglose.monto|floatformat:2 }}</td>
+                    <td>{{ fila.estado_pago }}</td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -66,8 +68,11 @@
                 <tr class="tabla-total">
                   <td>Total</td><td></td><td></td><td></td>
                   <td>{{ total_horas|floatformat:2 }} h</td>
-                  <td></td><td></td>
+                  <td></td>
+                  <td>{{ total_horas_pago|floatformat:2 }} h</td>
+                  <td></td>
                   <td class="col-monto">₡{{ total_monto|floatformat:2 }}</td>
+                  <td></td>
                 </tr>
               </tfoot>
             </table>
@@ -77,7 +82,7 @@
       {% else %}
         <div class="panel-vacio">
           <strong>Sin simulaciones ejecutadas</strong>
-          <p>{{ actor.usuario.nombre }} no tiene simulaciones ejecutadas en {{ mes_nombre }} {{ anio }}.</p>
+          <p>{{ actor.usuario.nombre }} no tiene simulaciones ejecutadas en {{ etiqueta }}.</p>
         </div>
       {% endif %}
     </main>

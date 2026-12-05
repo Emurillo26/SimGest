@@ -1,6 +1,7 @@
 """Pagos a actores: cálculo del monto pendiente y registro con trazabilidad
 (HU-43) y reporte mensual de horas/monto consolidado por actor (HU-41)."""
-from datetime import datetime
+import calendar
+from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import IntegrityError, transaction
@@ -88,69 +89,139 @@ def pago_del_periodo(actor, mes, anio):
     return Pago.objects.filter(actor=actor, periodo_mes=mes, periodo_anio=anio).first()
 
 
-# --- HU-41: reporte mensual de horas ejecutadas, por actor -------------------
+# --- HU-41 / T11: reporte de horas por período (semana, mes o trimestre) ----
+# Los pagos se registran por mes; el reporte puede agrupar por semana, mes o
+# trimestre. Una simulación está pagada si quedó ligada a un pago en estado Pagado.
 
-def asignaciones_ejecutadas_periodo(mes, anio):
+NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+               'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-    return (
+
+def rango_mes(mes, anio):
+    return date(anio, mes, 1), date(anio, mes, calendar.monthrange(anio, mes)[1])
+
+
+def rango_trimestre(trimestre, anio):
+    primer_mes = (trimestre - 1) * 3 + 1
+    return date(anio, primer_mes, 1), rango_mes(primer_mes + 2, anio)[1]
+
+
+def rango_semana(fecha):
+    lunes = fecha - timedelta(days=fecha.weekday())
+    return lunes, lunes + timedelta(days=6)
+
+
+def etiqueta_periodo(tipo, desde, hasta):
+    if tipo == 'semana':
+        return f"Semana del {desde:%d/%m/%Y} al {hasta:%d/%m/%Y}"
+    if tipo == 'trimestre':
+        trimestre = (desde.month - 1) // 3 + 1
+        return (f"Trimestre {trimestre} {desde.year} "
+                f"({NOMBRES_MES[desde.month - 1]} a {NOMBRES_MES[hasta.month - 1]})")
+    return f"{NOMBRES_MES[desde.month - 1].capitalize()} {desde.year}"
+
+
+def asignaciones_ejecutadas_rango(desde, hasta, actor=None):
+    asignaciones = (
         Asignacion.objects
         .filter(
             estado=Asignacion.Estado.EJECUTADA,
-            solicitud__fecha_evento__month=mes,
-            solicitud__fecha_evento__year=anio,
+            solicitud__fecha_evento__gte=desde,
+            solicitud__fecha_evento__lte=hasta,
         )
-        .select_related('solicitud', 'actor__usuario')
+        .select_related('solicitud__escuela', 'actor__usuario')
         .order_by('actor__usuario__nombre', 'solicitud__fecha_evento', 'solicitud__hora_inicio')
     )
+    if actor is not None:
+        asignaciones = asignaciones.filter(actor=actor)
+    return asignaciones
 
 
-def reporte_mensual(mes, anio):
+def asignaciones_ejecutadas_periodo(mes, anio):
+    return asignaciones_ejecutadas_rango(*rango_mes(mes, anio))
+
+
+def _estado_actor(pagado, pendiente):
+    if pendiente == 0:
+        return 'Pagado'
+    return 'Parcial' if pagado > 0 else 'Pendiente'
+
+
+def reporte_periodo(desde, hasta, actor=None):
+    asignaciones = list(asignaciones_ejecutadas_rango(desde, hasta, actor))
+    pagadas = set(
+        Asignacion.objects
+        .filter(pk__in=[a.pk for a in asignaciones], pagos__estado=Pago.Estado.PAGADO)
+        .values_list('pk', flat=True)
+    )
 
     filas_por_actor = {}
-    for asignacion in asignaciones_ejecutadas_periodo(mes, anio):
-        actor = asignacion.actor
+    for asignacion in asignaciones:
+        solicitud = asignacion.solicitud
         desglose = desglose_asignacion(asignacion)
-        horas = desglose['horas']
-        monto = desglose['monto']
-        resumen = filas_por_actor.setdefault(actor.id_actor, {
-            'actor': actor,
-            'horas': Decimal('0'),
-            'monto': Decimal('0.00'),
+        pagada = asignacion.pk in pagadas
+        resumen = filas_por_actor.setdefault(asignacion.actor_id, {
+            'actor': asignacion.actor,
+            'horas': Decimal('0'), 'horas_pago': Decimal('0'),
+            'monto': Decimal('0.00'), 'pagado': Decimal('0.00'), 'pendiente': Decimal('0.00'),
             'detalle': [],
         })
-        resumen['horas'] += horas
-        resumen['monto'] += monto
-        resumen['detalle'].append({'asignacion': asignacion, 'horas': horas, 'desglose': desglose, 'monto': monto})
-
-    filas = sorted(filas_por_actor.values(), key=lambda f: f['actor'].usuario.nombre)
-    return {
-        'mes': mes,
-        'anio': anio,
-        'filas': filas,
-        'total_horas': sum((f['horas'] for f in filas), Decimal('0')),
-        'total_monto': sum((f['monto'] for f in filas), Decimal('0.00')),
-        'hay_registros': bool(filas),
-    }
-
-
-# --- HU-42: detalle de horas de un actor (solo lectura) ----------------------
-
-def detalle_horas_actor(actor, mes, anio):
-    filas = []
-    for asignacion in asignaciones_ejecutadas(actor, mes, anio):
-        solicitud = asignacion.solicitud
-        filas.append({
+        resumen['horas'] += desglose['horas']
+        resumen['horas_pago'] += desglose['horas_pago']
+        resumen['monto'] += desglose['monto']
+        resumen['pagado' if pagada else 'pendiente'] += desglose['monto']
+        resumen['detalle'].append({
             'asignacion': asignacion,
             'solicitud': solicitud,
             'inicio': asignacion.hora_inicio_real or solicitud.hora_inicio,
             'fin': asignacion.hora_fin_real or solicitud.hora_fin,
-            'desglose': desglose_asignacion(asignacion),
+            'horas': desglose['horas'],
+            'desglose': desglose,
+            'monto': desglose['monto'],
+            'pagada': pagada,
+            'estado_pago': 'Pagado' if pagada else 'Pendiente',
         })
+
+    filas = sorted(filas_por_actor.values(), key=lambda f: f['actor'].usuario.nombre)
+    for fila in filas:
+        fila['estado_pago'] = _estado_actor(fila['pagado'], fila['pendiente'])
+
+    def total(clave, inicial):
+        return sum((f[clave] for f in filas), inicial)
+
+    return {
+        'desde': desde,
+        'hasta': hasta,
+        'filas': filas,
+        'simulaciones': len({a.solicitud_id for a in asignaciones}),
+        'participaciones': len(asignaciones),
+        'total_horas': total('horas', Decimal('0')),
+        'total_horas_pago': total('horas_pago', Decimal('0')),
+        'total_monto': total('monto', Decimal('0.00')),
+        'total_pagado': total('pagado', Decimal('0.00')),
+        'total_pendiente': total('pendiente', Decimal('0.00')),
+        'hay_registros': bool(filas),
+    }
+
+
+def reporte_mensual(mes, anio, actor=None):
+    resultado = reporte_periodo(*rango_mes(mes, anio), actor=actor)
+    resultado.update({'mes': mes, 'anio': anio})
+    return resultado
+
+
+# --- HU-42: detalle de horas de un actor (solo lectura) ----------------------
+
+def detalle_horas_actor(actor, desde, hasta):
+    resultado = reporte_periodo(desde, hasta, actor=actor)
+    filas = resultado['filas'][0]['detalle'] if resultado['filas'] else []
     return {
         'filas': filas,
-        'total_horas': sum((f['desglose']['horas'] for f in filas), Decimal('0')),
-        'total_horas_pago': sum((f['desglose']['horas_pago'] for f in filas), Decimal('0')),
-        'total_monto': sum((f['desglose']['monto'] for f in filas), Decimal('0.00')),
+        'total_horas': resultado['total_horas'],
+        'total_horas_pago': resultado['total_horas_pago'],
+        'total_monto': resultado['total_monto'],
+        'total_pagado': resultado['total_pagado'],
+        'total_pendiente': resultado['total_pendiente'],
     }
 
 

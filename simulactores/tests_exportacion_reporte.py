@@ -1,60 +1,90 @@
-"""HU-45: pruebas de la generación de archivos (no requieren base de datos)."""
+"""HU-45: la exportación a PDF y Excel trae los mismos datos que el reporte en pantalla."""
 import datetime
 from decimal import Decimal
 from io import BytesIO
-from types import SimpleNamespace
-from unittest import mock
 
-from django.test import SimpleTestCase
+from django.urls import reverse
 
 from . import reporte_exportacion as exportacion
+from .models import Escuela
+from .pagos_views import ReportePeriodoForm, generar_reporte
+from .tests_pagos import BasePagos
 
 
-def _resultado():
-    actor = SimpleNamespace(usuario=SimpleNamespace(nombre='Ana Pérez'))
-    asignacion = SimpleNamespace(solicitud=SimpleNamespace(fecha_evento=datetime.date(2026, 11, 5)))
-    detalle = [{
-        'asignacion': asignacion, 'horas': Decimal('2.00'),
-        'desglose': {'tarifa': Decimal('5000.00')}, 'monto': Decimal('15000.00'),
-    }]
-    return {
-        'mes': 11, 'anio': 2026,
-        'filas': [{'actor': actor, 'horas': Decimal('2.00'), 'monto': Decimal('15000.00'), 'detalle': detalle}],
-        'total_horas': Decimal('2.00'), 'total_monto': Decimal('15000.00'), 'hay_registros': True,
-    }
+class ExportacionReporteTests(BasePagos):
 
+    url_export = reverse('simulactores:exportar_reporte_mensual')
 
-class ExportacionReporteTests(SimpleTestCase):
     def setUp(self):
-        patcher = mock.patch.object(exportacion, 'estado_pago', return_value='Pagado')
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        self.resultado = _resultado()
-        self.filas = exportacion.filas_exportacion(self.resultado)
+        super().setUp()
+        self.otro = self.crear_actor('otro.export@simgest.com', 'Otro Export')
+        a = self.ejecutada(hora=9)
+        a.solicitud.escuela = Escuela.objects.create(nombre='Escuela de Prueba')
+        a.solicitud.save()
+        self.ejecutada(actor=self.otro, hora=14)
 
-    def test_filas_traen_actor_horas_tarifa_monto_y_estado(self):
-        fila = self.filas[0]
-        self.assertEqual(fila['actor'], 'Ana Pérez')
-        self.assertEqual(fila['horas'], Decimal('2.00'))
-        self.assertEqual(fila['tarifa'], Decimal('5000.00'))
-        self.assertEqual(fila['monto'], Decimal('15000.00'))
-        self.assertEqual(fila['estado'], 'Pagado')
+    def resultado(self, **parametros):
+        datos = {'mes': 11, 'anio': 2026}
+        datos.update(parametros)
+        form = ReportePeriodoForm(datos)
+        self.assertTrue(form.is_valid(), form.errors)
+        return generar_reporte(form)
 
-    def test_excel_tiene_encabezados_datos_y_total(self):
+    def exportar(self, formato, **parametros):
+        datos = {'mes': 11, 'anio': 2026, 'formato': formato}
+        datos.update(parametros)
+        return self.client.get(self.url_export, datos)
+
+    def test_filas_traen_el_detalle_completo(self):
+        fila = exportacion.filas_exportacion(self.resultado(actor=self.actor.uuid))[0]
+        self.assertEqual(fila['actor'], 'Actor Pago')
+        self.assertEqual(fila['fecha'], datetime.date(2026, 11, 5))
+        self.assertEqual(fila['inicio'], datetime.time(9))
+        self.assertEqual(fila['escuela'], 'Escuela de Prueba')
+        self.assertEqual(fila['horas'], Decimal('1'))
+        self.assertEqual(fila['preparacion'], Decimal('1'))
+        self.assertEqual(fila['horas_pago'], Decimal('2'))
+        self.assertEqual(fila['tarifa'] * fila['horas_pago'], fila['monto'])
+        self.assertEqual(fila['estado'], 'Pendiente')
+
+    def test_el_estado_es_por_simulacion(self):
+        self.pagar()
+        filas = exportacion.filas_exportacion(self.resultado())
+        estados = {f['actor']: f['estado'] for f in filas}
+        self.assertEqual(estados, {'Actor Pago': 'Pagado', 'Otro Export': 'Pendiente'})
+
+    def test_excel_tiene_resumen_y_detalle_con_los_datos_de_pantalla(self):
         from openpyxl import load_workbook
-        libro = load_workbook(BytesIO(exportacion.generar_excel(self.resultado, self.filas)))
-        hoja = libro.active
-        encabezados = [hoja.cell(row=3, column=c).value for c in range(1, 7)]
-        self.assertEqual(encabezados, exportacion.ENCABEZADOS)
-        self.assertEqual(hoja['A4'].value, 'Ana Pérez')
-        self.assertEqual(hoja['E4'].value, 15000.0)
-        self.assertEqual(hoja['F4'].value, 'Pagado')
-        self.assertEqual(hoja['A5'].value, 'Total')
-        self.assertEqual(hoja['E5'].value, 15000.0)
+        r = self.exportar('excel', actor=self.actor.uuid)
+        self.assertEqual(r.status_code, 200)
+        libro = load_workbook(BytesIO(r.content))
+        self.assertEqual(libro.sheetnames, ['Resumen', 'Detalle'])
+        detalle = libro['Detalle']
+        self.assertEqual([c.value for c in detalle[1]], exportacion.ENCABEZADOS)
+        self.assertEqual(detalle['A2'].value, 'Actor Pago')
+        self.assertEqual(detalle['L2'].value, 5000.0)
+        self.assertEqual(detalle['A3'].value, 'Subtotal Actor Pago')
+        self.assertEqual(detalle['A4'].value, 'Total')
+        self.assertEqual(detalle['L4'].value, 5000.0)
+        valores = [c.value for fila in libro['Resumen'].iter_rows() for c in fila]
+        self.assertNotIn('Otro Export', valores)
 
-    def test_pdf_se_genera_y_es_un_pdf(self):
-        contenido = exportacion.generar_pdf(self.resultado, self.filas)
-        self.assertTrue(contenido.startswith(b'%PDF'))
+    def test_pdf_se_genera(self):
+        r = self.exportar('pdf')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.content.startswith(b'%PDF'))
+        self.assertIn('reporte_horas_pagos_2026-11.pdf', r['Content-Disposition'])
 
-    def test_nombre_del_archivo(self):
-        self.assertEqual(exportacion.nombre_archivo(self.resultado, 'pdf'), 'reporte_horas_pagos_2026-11.pdf')
+    def test_exporta_por_trimestre_y_por_semana(self):
+        r = self.exportar('excel', tipo='trimestre', trimestre=4, mes='')
+        self.assertIn('reporte_horas_pagos_2026-T4.xlsx', r['Content-Disposition'])
+        r = self.exportar('pdf', tipo='semana', semana='2026-11-05')
+        self.assertIn('reporte_horas_pagos_semana_2026-11-02.pdf', r['Content-Disposition'])
+
+    def test_periodo_sin_datos_no_genera_archivo(self):
+        r = self.exportar('pdf', mes=1)
+        self.assertEqual(r.status_code, 302)
+
+    def test_formato_invalido_vuelve_al_reporte(self):
+        r = self.exportar('word')
+        self.assertRedirects(r, reverse('simulactores:reporte_mensual_actores'))

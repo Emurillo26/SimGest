@@ -4,6 +4,7 @@ actor para preparar el cálculo de esos pagos."""
 import datetime
 import uuid as uuid_lib
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import messages
@@ -95,17 +96,33 @@ class PagoEdicionForm(_DatosDelPago):
     confirmo = forms.BooleanField(required=False)
 
 
-class ReportePeriodoForm(forms.Form):
-    """HU-41: selección del mes/año sobre el que se genera el reporte."""
+TIPOS_PERIODO = [('semana', 'Semanal'), ('mes', 'Mensual'), ('trimestre', 'Trimestral')]
+TRIMESTRES = [(1, 'Ene - Mar'), (2, 'Abr - Jun'), (3, 'Jul - Sep'), (4, 'Oct - Dic')]
 
-    mes = forms.TypedChoiceField(
-        label='Mes', choices=[('', 'Selecciona…')] + MESES, coerce=int,
-        error_messages={'required': 'Selecciona el mes.', 'invalid_choice': 'Selecciona un mes válido.'},
+
+class ReportePeriodoForm(forms.Form):
+    """Período del reporte: semana, mes (por defecto) o trimestre, y actor opcional."""
+
+    tipo = forms.ChoiceField(
+        label='Período', choices=TIPOS_PERIODO, required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
+    mes = forms.TypedChoiceField(
+        label='Mes', choices=[('', 'Selecciona…')] + MESES, coerce=int, required=False,
+        error_messages={'invalid_choice': 'Selecciona un mes válido.'},
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    trimestre = forms.TypedChoiceField(
+        label='Trimestre', choices=[('', 'Selecciona…')] + TRIMESTRES, coerce=int, required=False,
+        error_messages={'invalid_choice': 'Selecciona un trimestre válido.'},
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    semana = forms.DateField(
+        label='Semana (cualquier día)', required=False,
+        widget=forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}, format='%Y-%m-%d'),
+    )
     anio = forms.IntegerField(
-        label='Año', min_value=ANIO_MIN, max_value=ANIO_MAX,
-        error_messages={'required': 'Indica el año.'},
+        label='Año', min_value=ANIO_MIN, max_value=ANIO_MAX, required=False,
         widget=forms.NumberInput(attrs={'class': 'form-control'}),
     )
     actor = forms.ModelChoiceField(
@@ -118,6 +135,65 @@ class ReportePeriodoForm(forms.Form):
         self.fields['actor'].queryset = (
             Actor.objects.select_related('usuario').order_by('usuario__nombre'))
         self.fields['actor'].label_from_instance = lambda a: a.usuario.nombre
+
+    def clean(self):
+        datos = super().clean()
+        tipo = datos.get('tipo') or 'mes'
+        datos['tipo'] = tipo
+
+        if tipo == 'semana':
+            if not datos.get('semana'):
+                self.add_error('semana', 'Elige un día de la semana que quieres consultar.')
+                return datos
+            desde, hasta = servicio.rango_semana(datos['semana'])
+        else:
+            campo = 'trimestre' if tipo == 'trimestre' else 'mes'
+            if not datos.get(campo) and campo not in self.errors:
+                self.add_error(campo, 'Selecciona el trimestre.' if campo == 'trimestre' else 'Selecciona el mes.')
+            if not datos.get('anio') and 'anio' not in self.errors:
+                self.add_error('anio', 'Indica el año.')
+            if self.errors:
+                return datos
+            if tipo == 'trimestre':
+                desde, hasta = servicio.rango_trimestre(datos['trimestre'], datos['anio'])
+            else:
+                desde, hasta = servicio.rango_mes(datos['mes'], datos['anio'])
+
+        datos['desde'], datos['hasta'] = desde, hasta
+        datos['etiqueta'] = servicio.etiqueta_periodo(tipo, desde, hasta)
+        return datos
+
+    def consulta(self, con_actor=True):
+        """Parámetros GET del período (y del actor) para enlaces y exportación."""
+        datos = self.cleaned_data
+        tipo = datos['tipo']
+        parametros = {'tipo': tipo}
+        if tipo == 'semana':
+            parametros['semana'] = datos['desde'].isoformat()
+        elif tipo == 'trimestre':
+            parametros.update(trimestre=datos['trimestre'], anio=datos['anio'])
+        else:
+            parametros.update(mes=datos['mes'], anio=datos['anio'])
+        if con_actor and datos.get('actor'):
+            parametros['actor'] = datos['actor'].uuid
+        return urlencode(parametros)
+
+
+def generar_reporte(form):
+    """Resultado del reporte para un ReportePeriodoForm válido; lo usan la pantalla y la exportación."""
+    datos = form.cleaned_data
+    resultado = servicio.reporte_periodo(datos['desde'], datos['hasta'], actor=datos.get('actor'))
+    resultado.update({
+        'tipo': datos['tipo'],
+        'etiqueta': datos['etiqueta'],
+        'actor': datos.get('actor'),
+        'mes': datos['desde'].month,
+        'anio': datos['desde'].year,
+        'mes_nombre': NOMBRE_MES[datos['desde'].month],
+        'consulta': form.consulta(),
+        'consulta_periodo': form.consulta(con_actor=False),
+    })
+    return resultado
 
 
 def _contexto_pendiente(actor, mes, anio):
@@ -330,76 +406,73 @@ def anular_pago_view(request, pago_uuid):
     return render(request, 'simulactores/pago_anular.html', {'pago': pago, 'error': error, 'motivo': motivo})
 
 
-def _resumen_reporte(resultado):
-    """Números extra para las tarjetas y el gráfico del reporte mensual.
+DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
-    Se calculan a partir de las filas que ya tiene el reporte (solo simulaciones
-    ejecutadas), así que respetan el filtro por actor y no cambian los totales.
-    """
-    solicitudes = {}
-    participaciones = 0
-    for fila in resultado['filas']:
-        for d in fila['detalle']:
-            participaciones += 1
-            solicitud = d['asignacion'].solicitud
-            solicitudes[solicitud.pk] = solicitud.fecha_evento
 
-    por_semana = {}
-    for fecha in solicitudes.values():
-        semana = (fecha.day - 1) // 7 + 1
-        por_semana[semana] = por_semana.get(semana, 0) + 1
-    n_semanas = max(4, max(por_semana)) if por_semana else 4
-    maximo = max(por_semana.values()) if por_semana else 0
-    semanas = [
-        {
-            'etiqueta': f'Sem. {n}',
-            'cantidad': por_semana.get(n, 0),
-            'alto': round(por_semana.get(n, 0) * 100 / maximo) if maximo else 0,
-        }
-        for n in range(1, n_semanas + 1)
+def _grupos_grafico(resultado):
+    """Simulaciones por día (semana), por semana del mes (mes) o por mes (trimestre)."""
+    fechas = {d['solicitud'].pk: d['solicitud'].fecha_evento
+              for fila in resultado['filas'] for d in fila['detalle']}.values()
+    tipo, desde = resultado['tipo'], resultado['desde']
+
+    if tipo == 'semana':
+        claves = list(range(7))
+        etiquetas = DIAS
+        clave_de = lambda f: (f - desde).days
+        titulo = 'Simulaciones por día'
+    elif tipo == 'trimestre':
+        claves = [desde.month, desde.month + 1, desde.month + 2]
+        etiquetas = [NOMBRE_MES[m][:3] for m in claves]
+        clave_de = lambda f: f.month
+        titulo = 'Simulaciones por mes'
+    else:
+        clave_de = lambda f: (f.day - 1) // 7 + 1
+        n = max([4] + [clave_de(f) for f in fechas])
+        claves = list(range(1, n + 1))
+        etiquetas = [f'Sem. {c}' for c in claves]
+        titulo = 'Simulaciones por semana'
+
+    cuenta = {}
+    for fecha in fechas:
+        cuenta[clave_de(fecha)] = cuenta.get(clave_de(fecha), 0) + 1
+    maximo = max(cuenta.values(), default=0)
+    barras = [
+        {'etiqueta': eti, 'cantidad': cuenta.get(c, 0),
+         'alto': round(cuenta.get(c, 0) * 100 / maximo) if maximo else 0}
+        for c, eti in zip(claves, etiquetas)
     ]
+    return titulo, barras
 
-    actores = [f['actor'] for f in resultado['filas']]
-    pagado = sum(
-        (p.monto_total for p in Pago.objects.filter(
-            actor__in=actores, periodo_mes=resultado['mes'],
-            periodo_anio=resultado['anio'], estado=Pago.Estado.PAGADO)),
-        Decimal('0.00'),
-    )
-    pendiente = max(resultado['total_monto'] - pagado, Decimal('0.00'))
 
+def _resumen_reporte(resultado):
+    titulo, barras = _grupos_grafico(resultado)
     return {
-        'simulaciones': len(solicitudes),
-        'actores': len(actores),
-        'participaciones': participaciones,
-        'pagado': pagado,
-        'pendiente': pendiente,
-        'semanas': semanas,
+        'simulaciones': resultado['simulaciones'],
+        'actores': len(resultado['filas']),
+        'participaciones': resultado['participaciones'],
+        'pagado': resultado['total_pagado'],
+        'pendiente': resultado['total_pendiente'],
+        'titulo_grafico': titulo,
+        'semanas': barras,
     }
 
 
 @modulo_requerido('pagos_actores')
 def reporte_mensual_view(request):
-
     hoy = timezone.localdate()
-    generado = bool(request.GET.get('mes'))
+    generado = any(request.GET.get(c) for c in ('tipo', 'mes', 'trimestre', 'semana'))
 
     if generado:
         form = ReportePeriodoForm(request.GET)
     else:
-        form = ReportePeriodoForm(initial={'mes': hoy.month, 'anio': hoy.year})
+        form = ReportePeriodoForm(initial={
+            'tipo': 'mes', 'mes': hoy.month, 'anio': hoy.year,
+            'trimestre': (hoy.month - 1) // 3 + 1, 'semana': hoy,
+        })
 
     resultado = None
     if generado and form.is_valid():
-        resultado = servicio.reporte_mensual(form.cleaned_data['mes'], form.cleaned_data['anio'])
-        resultado['mes_nombre'] = NOMBRE_MES[resultado['mes']]
-        actor = form.cleaned_data.get('actor')
-        if actor:
-            resultado['filas'] = [f for f in resultado['filas'] if f['actor'].pk == actor.pk]
-            resultado['total_horas'] = sum((f['horas'] for f in resultado['filas']), Decimal('0'))
-            resultado['total_monto'] = sum((f['monto'] for f in resultado['filas']), Decimal('0.00'))
-            resultado['hay_registros'] = bool(resultado['filas'])
-            resultado['actor'] = actor
+        resultado = generar_reporte(form)
         resultado['resumen'] = _resumen_reporte(resultado)
 
     return render(request, 'simulactores/reporte_mensual.html', {
@@ -417,9 +490,10 @@ def detalle_horas_actor_view(request, actor_uuid):
         messages.error(request, 'Selecciona un período válido para ver el detalle.')
         return redirect('simulactores:reporte_mensual_actores')
 
-    mes, anio = form.cleaned_data['mes'], form.cleaned_data['anio']
-    detalle = servicio.detalle_horas_actor(actor, mes, anio)
+    datos = form.cleaned_data
+    detalle = servicio.detalle_horas_actor(actor, datos['desde'], datos['hasta'])
     return render(request, 'simulactores/detalle_horas_actor.html', {
-        'actor': actor, 'mes': mes, 'anio': anio, 'mes_nombre': NOMBRE_MES[mes],
+        'actor': actor, 'etiqueta': datos['etiqueta'],
+        'consulta_periodo': form.consulta(con_actor=False),
         **detalle,
     })
