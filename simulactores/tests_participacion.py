@@ -135,7 +135,7 @@ class HU29RechazoTests(BaseParticipacion):
         self.assertEqual(r.status_code, 200)
         self.assertNotContains(r, 'ya tiene todos los actores')
 
-    def test_si_la_solicitud_estaba_confirmada_vuelve_a_actor_asignado(self):
+    def test_si_la_solicitud_estaba_confirmada_vuelve_a_aprobada(self):
         self.solicitud.estado = 'Confirmada'
         self.solicitud.save()
         self.asignacion.estado = 'Confirmada'
@@ -143,13 +143,29 @@ class HU29RechazoTests(BaseParticipacion):
         self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
         self.recargar()
         self.assertEqual(self.asignacion.estado, 'Rechazada')
-        self.assertEqual(self.solicitud.estado, 'Actor Asignado')
+        self.assertEqual(self.solicitud.estado, 'Aprobada')
+
+    def test_si_la_solicitud_estaba_en_actor_asignado_tambien_vuelve_a_aprobada(self):
+        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
+        self.recargar()
+        self.assertEqual(self.solicitud.estado, 'Aprobada')
+
+    def test_con_dos_actores_el_rechazo_de_uno_deja_la_solicitud_aprobada_con_un_cupo(self):
+        from . import asignacion_service as servicio
+        self.solicitud.cantidad_interpretes = 2
+        self.solicitud.save()
+        otro = self.crear_actor('otro.part@simgest.com', 'Otro Part')
+        Asignacion.objects.create(solicitud=self.solicitud, actor=otro, estado='Confirmada')
+        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
+        self.recargar()
+        self.assertEqual(self.solicitud.estado, 'Aprobada')
+        self.assertEqual(servicio.cupos_libres(self.solicitud), 1)
 
     def test_rechazo_queda_en_bitacora(self):
         self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
         campos = set(Bitacora.objects.filter(accion='Respuesta a asignación')
                      .values_list('campo_modificado', flat=True))
-        self.assertEqual(campos, {'estado_asignacion', 'motivo_rechazo'})
+        self.assertEqual(campos, {'estado_asignacion', 'motivo_rechazo', 'estado_solicitud'})
 
 
 class HU29CambioNoPermitidoTests(BaseParticipacion):

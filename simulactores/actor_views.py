@@ -320,11 +320,12 @@ def rechazar_participacion_view(request, solicitud_uuid):
             ('motivo_rechazo', None, motivo),
         ]
 
-        # Con el cupo libre, el administrador debe poder asignar un reemplazo.
+        # Con el cupo libre la solicitud vuelve a «Aprobada» para que el administrador
+        # pueda asignar un reemplazo (asignar solo se permite desde Aprobada).
         solicitud = asignacion.solicitud
-        if solicitud.estado == Solicitud.Estado.CONFIRMADA:
-            cambios.append(('estado_solicitud', solicitud.estado, Solicitud.Estado.ACTOR_ASIGNADO))
-            solicitud.estado = Solicitud.Estado.ACTOR_ASIGNADO
+        if solicitud.estado in (Solicitud.Estado.ACTOR_ASIGNADO, Solicitud.Estado.CONFIRMADA):
+            cambios.append(('estado_solicitud', solicitud.estado, Solicitud.Estado.APROBADA))
+            solicitud.estado = Solicitud.Estado.APROBADA
             solicitud.save()
 
         registrar_cambios(
