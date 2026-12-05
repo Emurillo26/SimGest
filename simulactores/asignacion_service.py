@@ -165,7 +165,20 @@ def _nombre(actor):
 
 # --- HU-44: asignar ----------------------------------------------------------
 
-def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None, excepcion_manual=False):
+MAX_MOTIVO_EXCEPCION = 200
+
+
+def _motivo_excepcion(motivo):
+    motivo = (motivo or '').strip()
+    if not motivo:
+        raise AsignacionError('Escribe el motivo de la excepción manual (por ejemplo, «Coordinado por teléfono»).')
+    if len(motivo) > MAX_MOTIVO_EXCEPCION:
+        raise AsignacionError(f'El motivo de la excepción no puede superar los {MAX_MOTIVO_EXCEPCION} caracteres.')
+    return motivo
+
+
+def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None, excepcion_manual=False,
+                  motivo_excepcion=''):
     """Asigna un actor disponible a la solicitud. Devuelve la Asignacion creada.
 
     Si dos administradores asignan al mismo actor a la vez, gana el primero que
@@ -186,16 +199,18 @@ def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None, excep
         # La excepción manual solo vale para cubrir a un actor que rechazó (reemplazo).
         actor, es_excepcion = _actor_validado(
             solicitud, actor_id, excepcion_manual=excepcion_manual and bool(rechazos(solicitud)))
+        motivo = _motivo_excepcion(motivo_excepcion) if es_excepcion else None
         asignacion = Asignacion.objects.create(
             solicitud=solicitud, actor=actor,
             estado=Asignacion.Estado.PENDIENTE,
             tarifa_aplicada=_tarifa_para(actor, solicitud),
             excepcion_manual=es_excepcion,
+            motivo_excepcion=motivo,
         )
 
         cambios = [('actor_asignado', None, _nombre(actor))]
         if es_excepcion:
-            cambios.append(('excepcion_manual', None, 'Sí: sin disponibilidad marcada'))
+            cambios.append(('excepcion_manual', None, f'Sí: {motivo}'))
         estado_anterior = solicitud.estado
         if cupos_libres(solicitud) == 0 and solicitud.estado != Solicitud.Estado.ACTOR_ASIGNADO:
             solicitud.estado = Solicitud.Estado.ACTOR_ASIGNADO
@@ -220,7 +235,7 @@ def asignar_actor(solicitud, actor_id, realizado_por=None, ip_origen=None, excep
 # --- HU-45: reasignar --------------------------------------------------------
 
 def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_origen=None,
-                    excepcion_manual=False):
+                    excepcion_manual=False, motivo_excepcion=''):
     """Reemplaza a un actor ya asignado por otro disponible.
 
     La asignación anterior queda Cancelada (el actor anterior queda libre y la
@@ -247,6 +262,7 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
             raise AsignacionError('Elige un actor distinto al que vas a reemplazar.')
 
         nuevo, es_excepcion = _actor_validado(solicitud, actor_id, excepcion_manual=excepcion_manual)
+        motivo = _motivo_excepcion(motivo_excepcion) if es_excepcion else None
 
         anterior.estado = Asignacion.Estado.CANCELADA
         anterior.save()
@@ -255,11 +271,12 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
             estado=Asignacion.Estado.PENDIENTE,
             tarifa_aplicada=_tarifa_para(nuevo, solicitud),
             excepcion_manual=es_excepcion,
+            motivo_excepcion=motivo,
         )
 
         cambios = [('actor_asignado', _nombre(anterior.actor), _nombre(nuevo))]
         if es_excepcion:
-            cambios.append(('excepcion_manual', None, 'Sí: sin disponibilidad marcada'))
+            cambios.append(('excepcion_manual', None, f'Sí: {motivo}'))
         # El reemplazo debe confirmar su participación: vuelve a «Actor Asignado».
         if solicitud.estado != Solicitud.Estado.ACTOR_ASIGNADO:
             cambios.append(('estado', solicitud.estado, Solicitud.Estado.ACTOR_ASIGNADO))

@@ -33,7 +33,7 @@ class ContadorTests(BaseSprint2):
     def test_el_menu_solo_trae_lo_permitido(self):
         r = self.client.get(self.url('pagos_admin'))
         etiquetas = {i['etiqueta'] for i in r.context['menu_lateral']}
-        self.assertEqual(etiquetas, {'Pagos a actores', 'Reporte mensual', 'Notificaciones', 'Mi perfil'})
+        self.assertEqual(etiquetas, {'Pagos a actores', 'Reportes', 'Notificaciones', 'Mi perfil'})
 
     def test_urls_no_permitidas_muestran_acceso_restringido(self):
         urls = [

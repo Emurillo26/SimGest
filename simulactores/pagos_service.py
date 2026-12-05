@@ -4,9 +4,9 @@ import calendar
 from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.db import IntegrityError, transaction
+from django.db import transaction
 
-from .models import Asignacion, Pago, TarifaModalidad
+from .models import Actor, Asignacion, Pago, TarifaModalidad
 from .utils import registrar_cambios
 
 CENTAVOS = Decimal('0.01')
@@ -76,17 +76,32 @@ def asignaciones_ejecutadas(actor, mes, anio):
     )
 
 
+def ids_pagadas(asignaciones):
+    """Ids de las asignaciones que ya quedaron incluidas en un pago en estado Pagado."""
+    return set(
+        Asignacion.objects
+        .filter(pk__in=[a.pk for a in asignaciones], pagos__estado=Pago.Estado.PAGADO)
+        .values_list('pk', flat=True)
+    )
+
+
 def monto_pendiente(actor, mes, anio):
-    """(total, [(asignacion, monto), ...]) de las simulaciones ejecutadas del período."""
+    """(total, [(asignacion, monto), ...]) de las simulaciones ejecutadas del período que aún no se pagan."""
+    ejecutadas = asignaciones_ejecutadas(actor, mes, anio)
+    pagadas = ids_pagadas(ejecutadas)
     filas = []
-    for a in asignaciones_ejecutadas(actor, mes, anio):
+    for a in ejecutadas:
+        if a.pk in pagadas:
+            continue
         a.desglose = desglose_asignacion(a)
         filas.append((a, a.desglose['monto']))
     return sum((m for _, m in filas), Decimal('0.00')), filas
 
 
 def pago_del_periodo(actor, mes, anio):
-    return Pago.objects.filter(actor=actor, periodo_mes=mes, periodo_anio=anio).first()
+    """El pago del período: el que está Pagado si hay uno; si no, el último registrado."""
+    pagos = Pago.objects.filter(actor=actor, periodo_mes=mes, periodo_anio=anio)
+    return pagos.filter(estado=Pago.Estado.PAGADO).order_by('pk').first() or pagos.order_by('-pk').first()
 
 
 # --- HU-41 / T11: reporte de horas por período (semana, mes o trimestre) ----
@@ -149,11 +164,7 @@ def _estado_actor(pagado, pendiente):
 
 def reporte_periodo(desde, hasta, actor=None):
     asignaciones = list(asignaciones_ejecutadas_rango(desde, hasta, actor))
-    pagadas = set(
-        Asignacion.objects
-        .filter(pk__in=[a.pk for a in asignaciones], pagos__estado=Pago.Estado.PAGADO)
-        .values_list('pk', flat=True)
-    )
+    pagadas = ids_pagadas(asignaciones)
 
     filas_por_actor = {}
     for asignacion in asignaciones:
@@ -189,6 +200,24 @@ def reporte_periodo(desde, hasta, actor=None):
     def total(clave, inicial):
         return sum((f[clave] for f in filas), inicial)
 
+    # Pagos registrados por un monto distinto al que calculó el sistema.
+    diferencias = []
+    pagos = (
+        Pago.objects.filter(estado=Pago.Estado.PAGADO, asignaciones__in=asignaciones,
+                            monto_calculado__isnull=False)
+        .select_related('actor__usuario').distinct().order_by('periodo_anio', 'periodo_mes', 'pk')
+    )
+    for pago in pagos:
+        if pago.monto_total != pago.monto_calculado:
+            diferencias.append({
+                'pago': pago,
+                'actor': pago.actor,
+                'periodo': _periodo(pago.periodo_mes, pago.periodo_anio),
+                'calculado': pago.monto_calculado,
+                'pagado': pago.monto_total,
+                'diferencia': pago.monto_total - pago.monto_calculado,
+            })
+
     return {
         'desde': desde,
         'hasta': hasta,
@@ -201,6 +230,8 @@ def reporte_periodo(desde, hasta, actor=None):
         'total_pagado': total('pagado', Decimal('0.00')),
         'total_pendiente': total('pendiente', Decimal('0.00')),
         'hay_registros': bool(filas),
+        'diferencias': diferencias,
+        'total_diferencia': sum((d['diferencia'] for d in diferencias), Decimal('0.00')),
     }
 
 
@@ -231,54 +262,70 @@ def _periodo(mes, anio):
     return f'{int(mes):02d}/{anio}'
 
 
+class MontoDistintoError(PagoError):
+    """El monto no coincide con el calculado y falta confirmarlo."""
+
+
 def registrar_pago(*, actor, mes, anio, monto, fecha_pago, metodo, referencia,
-                   realizado_por=None, ip_origen=None):
-    """Registra el pago mensual de un actor. Devuelve el Pago en estado Pagado."""
-    try:
-        with transaction.atomic():
-            existente = (
-                Pago.objects.select_for_update()
-                .filter(actor=actor, periodo_mes=mes, periodo_anio=anio).first()
-            )
-            if existente and existente.estado == Pago.Estado.PAGADO:
+                   confirmar_diferencia=False, realizado_por=None, ip_origen=None):
+    """Registra el pago de las simulaciones del mes que aún no se pagan.
+
+    Si el mes ya tenía un pago y después se registraron más simulaciones,
+    este pago queda como complementario y cubre solo esas simulaciones.
+    """
+    with transaction.atomic():
+        Actor.objects.select_for_update().get(pk=actor.pk)   # un pago a la vez por actor
+        del_periodo = Pago.objects.filter(actor=actor, periodo_mes=mes, periodo_anio=anio)
+        ya_pagado = del_periodo.filter(estado=Pago.Estado.PAGADO).exists()
+
+        pendiente, filas = monto_pendiente(actor, mes, anio)
+        if not filas:
+            if ya_pagado:
                 raise PagoError(
-                    f'El período {_periodo(mes, anio)} de {actor.usuario.nombre} ya está pagado. '
-                    'No se puede registrar el pago otra vez.'
+                    f'El período {_periodo(mes, anio)} de {actor.usuario.nombre} ya está pagado '
+                    'y no tiene simulaciones pendientes.'
                 )
-
-            pendiente, filas = monto_pendiente(actor, mes, anio)
-            if not filas:
-                raise PagoError(
-                    f'{actor.usuario.nombre} no tiene monto pendiente en {_periodo(mes, anio)}: '
-                    'no hay simulaciones ejecutadas en ese período.'
-                )
-
-            estado_anterior = existente.estado if existente else None
-            pago = existente or Pago(actor=actor, periodo_mes=mes, periodo_anio=anio)
-            pago.monto_total = monto
-            pago.fecha_pago = fecha_pago
-            pago.metodo_pago = metodo
-            pago.referencia = referencia
-            pago.estado = Pago.Estado.PAGADO
-            pago.save()
-            pago.asignaciones.set([a for a, _ in filas])
-
-            registrar_cambios(
-                actor.usuario, 'Pago registrado',
-                [
-                    ('periodo', None, _periodo(mes, anio)),
-                    ('estado_pago', estado_anterior, Pago.Estado.PAGADO),
-                    ('monto_pendiente_calculado', None, pendiente),
-                    ('monto_pagado', None, monto),
-                    ('metodo_pago', None, metodo),
-                    ('referencia', None, referencia),
-                    ('fecha_pago', None, fecha_pago),
-                ],
-                realizado_por=realizado_por, ip_origen=ip_origen,
+            raise PagoError(
+                f'{actor.usuario.nombre} no tiene monto pendiente en {_periodo(mes, anio)}: '
+                'no hay simulaciones ejecutadas en ese período.'
             )
-    except IntegrityError:
-        # Dos administradores registrando el mismo período a la vez.
-        raise PagoError('Ese período ya tiene un pago registrado. Actualiza la página.')
+        if monto != pendiente and not confirmar_diferencia:
+            raise MontoDistintoError(
+                f'El monto ingresado (₡{monto:,.2f}) es distinto al calculado (₡{pendiente:,.2f}). '
+                'Si es correcto, marca «Confirmo el monto» y vuelve a registrar.'
+            )
+
+        # Se reutiliza un registro Pendiente o Anulado del período, si lo hay.
+        existente = del_periodo.exclude(estado=Pago.Estado.PAGADO).order_by('-pk').first()
+        estado_anterior = existente.estado if existente else None
+        pago = existente or Pago(actor=actor, periodo_mes=mes, periodo_anio=anio)
+        pago.monto_total = monto
+        pago.monto_calculado = pendiente
+        pago.complementario = ya_pagado
+        pago.fecha_pago = fecha_pago
+        pago.metodo_pago = metodo
+        pago.referencia = referencia
+        pago.estado = Pago.Estado.PAGADO
+        pago.save()
+        pago.asignaciones.set([a for a, _ in filas])
+
+        cambios = [
+            ('periodo', None, _periodo(mes, anio)),
+            ('estado_pago', estado_anterior, Pago.Estado.PAGADO),
+            ('monto_pendiente_calculado', None, pendiente),
+            ('monto_pagado', None, monto),
+            ('metodo_pago', None, metodo),
+            ('referencia', None, referencia),
+            ('fecha_pago', None, fecha_pago),
+        ]
+        if ya_pagado:
+            cambios.append(('pago_complementario', None, 'Sí'))
+        if monto != pendiente:
+            cambios.append(('diferencia_confirmada', None, monto - pendiente))
+        registrar_cambios(
+            actor.usuario, 'Pago registrado', cambios,
+            realizado_por=realizado_por, ip_origen=ip_origen,
+        )
     return pago
 
 

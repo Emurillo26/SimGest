@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET
 
 from . import pagos_service as servicio
 from .models import Actor, Pago
-from .pagos_service import PagoError
+from .pagos_service import MontoDistintoError, PagoError
 from .permisos import modulo_requerido
 
 MESES = [
@@ -71,7 +71,7 @@ class PagoForm(_DatosDelPago):
     actor = forms.ModelChoiceField(
         label='Actor', queryset=Actor.objects.none(), empty_label='Selecciona…', to_field_name='uuid',
         error_messages={'required': 'Selecciona el actor.'},
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=forms.Select(attrs={'class': 'form-select', 'data-buscable': ''}),
     )
     periodo_mes = forms.TypedChoiceField(
         label='Mes', choices=[('', 'Selecciona…')] + MESES, coerce=int,
@@ -81,8 +81,9 @@ class PagoForm(_DatosDelPago):
     periodo_anio = forms.IntegerField(
         label='Año', min_value=ANIO_MIN, max_value=ANIO_MAX,
         error_messages={'required': 'Indica el año.'},
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'data-anio': ''}),
     )
+    confirmo_diferencia = forms.BooleanField(required=False)
     field_order = ['actor', 'periodo_mes', 'periodo_anio', 'monto', 'fecha_pago', 'metodo_pago', 'referencia']
 
     def __init__(self, *args, **kwargs):
@@ -96,7 +97,7 @@ class PagoEdicionForm(_DatosDelPago):
     confirmo = forms.BooleanField(required=False)
 
 
-TIPOS_PERIODO = [('semana', 'Semanal'), ('mes', 'Mensual'), ('trimestre', 'Trimestral')]
+TIPOS_PERIODO = [('mes', 'Mensual'), ('semana', 'Semanal'), ('trimestre', 'Trimestral')]
 TRIMESTRES = [(1, 'Ene - Mar'), (2, 'Abr - Jun'), (3, 'Jul - Sep'), (4, 'Oct - Dic')]
 
 
@@ -123,11 +124,11 @@ class ReportePeriodoForm(forms.Form):
     )
     anio = forms.IntegerField(
         label='Año', min_value=ANIO_MIN, max_value=ANIO_MAX, required=False,
-        widget=forms.NumberInput(attrs={'class': 'form-control'}),
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'data-anio': ''}),
     )
     actor = forms.ModelChoiceField(
         label='Actor', queryset=Actor.objects.none(), required=False, empty_label='Todos', to_field_name='uuid',
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=forms.Select(attrs={'class': 'form-select', 'data-buscable': ''}),
     )
 
     def __init__(self, *args, **kwargs):
@@ -280,10 +281,10 @@ def consulta_pendiente_view(request):
         if not contexto['filas'] and not contexto['pago_existente']:
             continue
         pago = contexto['pago_existente']
-        if pago and pago.estado == Pago.Estado.PAGADO:
-            contexto['situacion'] = 'Pagado'
-        elif contexto['total'] > 0:
+        if contexto['total'] > 0:
             contexto['situacion'] = 'Pendiente'
+        elif pago and pago.estado == Pago.Estado.PAGADO:
+            contexto['situacion'] = 'Pagado'
         else:
             contexto['situacion'] = 'Sin pendiente'
         filas.append(contexto)
@@ -301,6 +302,7 @@ def consulta_pendiente_view(request):
 @modulo_requerido('pagos_actores')
 def registrar_pago_view(request):
     pendiente = None
+    pedir_confirmacion_monto = False
 
     if request.method == 'POST':
         # «Consultar pendiente» solo calcula y rellena el monto; no guarda nada.
@@ -321,14 +323,17 @@ def registrar_pago_view(request):
                         actor=datos['actor'], mes=datos['periodo_mes'], anio=datos['periodo_anio'],
                         monto=datos['monto'], fecha_pago=datos['fecha_pago'],
                         metodo=datos['metodo_pago'], referencia=datos['referencia'],
+                        confirmar_diferencia=datos['confirmo_diferencia'],
                         realizado_por=request.user, ip_origen=_ip(request),
                     )
                 except PagoError as error:
                     form.add_error(None, str(error))
+                    pedir_confirmacion_monto = isinstance(error, MontoDistintoError)
                 else:
+                    complementario = ' (complementario)' if pago.complementario else ''
                     messages.success(
                         request,
-                        f'Pago registrado: {pago.actor.usuario.nombre}, '
+                        f'Pago registrado{complementario}: {pago.actor.usuario.nombre}, '
                         f'{NOMBRE_MES[pago.periodo_mes]} {pago.periodo_anio}.'
                     )
                     return redirect('simulactores:pagos_admin')
@@ -345,6 +350,7 @@ def registrar_pago_view(request):
 
     return render(request, 'simulactores/pago_form.html', {
         'form': form, 'pendiente': pendiente, 'pago': None,
+        'pedir_confirmacion_monto': pedir_confirmacion_monto,
     })
 
 
@@ -463,7 +469,9 @@ def reporte_mensual_view(request):
     generado = any(request.GET.get(c) for c in ('tipo', 'mes', 'trimestre', 'semana'))
 
     if generado:
-        form = ReportePeriodoForm(request.GET)
+        datos = request.GET.copy()
+        datos.setdefault('tipo', 'mes')
+        form = ReportePeriodoForm(datos)
     else:
         form = ReportePeriodoForm(initial={
             'tipo': 'mes', 'mes': hoy.month, 'anio': hoy.year,

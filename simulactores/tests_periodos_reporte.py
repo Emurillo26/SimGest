@@ -93,3 +93,7 @@ class PeriodosReporteTests(BasePagos):
         r = self.client.get(url, {'tipo': 'trimestre', 'trimestre': 4, 'anio': 2026})
         self.assertEqual(len(r.context['filas']), 2)
         self.assertEqual(r.context['total_monto'], Decimal('10000.00'))
+
+    def test_sin_tipo_el_formulario_queda_en_mensual(self):
+        r = self.generar(mes=11, anio=2026)
+        self.assertContains(r, '<option value="mes" selected>')

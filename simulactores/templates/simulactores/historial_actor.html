@@ -74,7 +74,7 @@
                 <td>{{ a.solicitud.hora_inicio|time:"H:i" }} - {{ a.solicitud.hora_fin|time:"H:i" }}</td>
                 <td>
                   <span class="chip-asig {{ a.estado }}">{{ a.get_estado_display }}</span>
-                  {% if a.excepcion_manual %}<div class="panel-sub">Excepción manual</div>{% endif %}
+                  {% if a.excepcion_manual %}<div class="panel-sub">Excepción manual{% if a.motivo_excepcion %}: {{ a.motivo_excepcion }}{% endif %}</div>{% endif %}
                   {% if a.estado == 'Rechazada' and a.motivo_rechazo %}<div class="panel-sub">{{ a.motivo_rechazo }}</div>{% endif %}
                 </td>
               </tr>

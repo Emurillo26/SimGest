@@ -31,7 +31,7 @@ class T08ReemplazoSinDisponibilidadTests(BaseAsignacion):
         self.assertEqual(self.anterior.estado, 'Pendiente')
 
     def test_con_excepcion_queda_asignado_y_marcado(self):
-        r = self.reasignar(excepcion='1')
+        r = self.reasignar(excepcion='1', motivo_excepcion='Coordinado por teléfono')
         self.assertContains(r, 'como excepción manual')
         nueva = Asignacion.objects.get(solicitud=self.solicitud, actor=self.sin_disp)
         self.assertTrue(nueva.excepcion_manual)
@@ -40,13 +40,13 @@ class T08ReemplazoSinDisponibilidadTests(BaseAsignacion):
         self.assertEqual(self.anterior.estado, 'Cancelada')
 
     def test_notifica_al_actor_nuevo_y_al_anterior(self):
-        self.reasignar(excepcion='1')
+        self.reasignar(excepcion='1', motivo_excepcion='Coordinado por teléfono')
         self.assertTrue(self.sin_disp.usuario.notificaciones.filter(
             mensaje__contains='no tenías disponibilidad marcada').exists())
         self.assertTrue(self.actor.usuario.notificaciones.filter(mensaje__contains='fue cancelada').exists())
 
     def test_queda_en_la_bitacora_y_en_el_detalle(self):
-        self.reasignar(excepcion='1')
+        self.reasignar(excepcion='1', motivo_excepcion='Coordinado por teléfono')
         self.assertTrue(Bitacora.objects.filter(
             accion='Actor reasignado por administrador', campo_modificado='excepcion_manual').exists())
         from django.urls import reverse
@@ -55,19 +55,19 @@ class T08ReemplazoSinDisponibilidadTests(BaseAsignacion):
 
     def test_un_actor_disponible_no_queda_como_excepcion(self):
         disponible = self.crear_actor('disp@simgest.com', 'Actor Disponible')
-        self.reasignar(actor=disponible, excepcion='1')
+        self.reasignar(actor=disponible, excepcion='1', motivo_excepcion='Coordinado por teléfono')
         self.assertFalse(Asignacion.objects.get(actor=disponible).excepcion_manual)
 
     def test_bloqueo_o_conflicto_no_se_puede_saltar(self):
         bloqueado = self.crear_actor('bloq@simgest.com', 'Actor Bloqueado', disponible=False)
         self.dar_disponibilidad(bloqueado, fecha=self.solicitud.fecha_evento, inicio=8, fin=18, tipo='Bloqueado')
-        r = self.reasignar(actor=bloqueado, excepcion='1')
+        r = self.reasignar(actor=bloqueado, excepcion='1', motivo_excepcion='Coordinado por teléfono')
         self.assertContains(r, 'bloqueó')
         self.assertFalse(Asignacion.objects.filter(actor=bloqueado).exists())
 
     def test_asignar_normal_no_permite_excepcion(self):
         otra = self.crear_solicitud(estado='Aprobada', escenario=self.escenario)
-        self.client.post(self.url_asignar(otra), {'actor': self.sin_disp.uuid, 'excepcion': '1'})
+        self.client.post(self.url_asignar(otra), {'actor': self.sin_disp.uuid, 'excepcion': '1', 'motivo_excepcion': 'Coordinado por teléfono'})
         self.assertFalse(Asignacion.objects.filter(solicitud=otra).exists())
 
     def test_reemplazo_tras_rechazo_permite_excepcion(self):
@@ -75,5 +75,20 @@ class T08ReemplazoSinDisponibilidadTests(BaseAsignacion):
         self.anterior.save()
         self.solicitud.estado = 'Aprobada'
         self.solicitud.save()
-        self.client.post(self.url_asignar(), {'actor': self.sin_disp.uuid, 'excepcion': '1'})
+        self.client.post(self.url_asignar(), {'actor': self.sin_disp.uuid, 'excepcion': '1', 'motivo_excepcion': 'Coordinado por teléfono'})
         self.assertTrue(Asignacion.objects.get(solicitud=self.solicitud, actor=self.sin_disp).excepcion_manual)
+
+    def test_la_excepcion_exige_motivo(self):
+        r = self.reasignar(excepcion='1', motivo_excepcion='  ')
+        self.assertContains(r, 'Escribe el motivo de la excepción')
+        self.assertFalse(Asignacion.objects.filter(actor=self.sin_disp).exists())
+
+    def test_el_motivo_queda_guardado_y_se_ve_en_el_detalle(self):
+        self.reasignar(excepcion='1', motivo_excepcion='Coordinado por teléfono')
+        nueva = Asignacion.objects.get(actor=self.sin_disp)
+        self.assertEqual(nueva.motivo_excepcion, 'Coordinado por teléfono')
+        self.assertTrue(Bitacora.objects.filter(
+            campo_modificado='excepcion_manual', valor_nuevo='Sí: Coordinado por teléfono').exists())
+        from django.urls import reverse
+        r = self.client.get(reverse('simulactores:solicitud_admin_detalle', args=[self.solicitud.uuid]))
+        self.assertContains(r, 'Excepción manual: Coordinado por teléfono')

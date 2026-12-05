@@ -486,6 +486,7 @@ class Asignacion(models.Model):
     tarifa_aplicada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     # T08: reemplazo asignado por el admin aunque el actor no tenía disponibilidad marcada.
     excepcion_manual = models.BooleanField(default=False)
+    motivo_excepcion = models.CharField(max_length=200, null=True, blank=True)
 
     class Meta:
         db_table = 'asignacion'
@@ -527,10 +528,13 @@ class Pago(models.Model):
     referencia = models.CharField(max_length=100, null=True, blank=True)
     fecha_pago = models.DateField(null=True, blank=True)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+    # Lo que el sistema calculó al registrar el pago, para detectar pagos por otro monto.
+    monto_calculado = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # Pago extra del mismo mes para simulaciones registradas después del primer pago.
+    complementario = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'pago'
-        unique_together = ('actor', 'periodo_mes', 'periodo_anio')
 
     def __str__(self):
         return f'{self.actor} - {self.periodo_mes}/{self.periodo_anio}'

@@ -45,7 +45,7 @@ MENU_LATERAL = [
     {
         'modulo': 'pagos_actores',
         'seccion': 'reporte_mensual_actores',
-        'etiqueta': 'Reporte mensual',
+        'etiqueta': 'Reportes',
         'url_name': 'simulactores:reporte_mensual_actores',
     },
     {

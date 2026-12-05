@@ -85,7 +85,7 @@
               <tbody>
                 {% for a in asignaciones %}
                 <tr>
-                  <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.excepcion_manual %}<small>Excepción manual</small>{% endif %}{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
+                  <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.excepcion_manual %}<small>Excepción manual{% if a.motivo_excepcion %}: {{ a.motivo_excepcion }}{% endif %}</small>{% endif %}{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
                   <td>{% include 'simulactores/_estado_badge.html' with estado=a.estado %}</td>
                   <td>{% if a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                 </tr>
@@ -100,9 +100,9 @@
 
         {% if puede_asignar_actor or puede_reasignar_actor %}
         <div class="sd-aviso">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>{% if solicitud.estado == 'Aprobada' %}Falta asignar un actor para completar el equipo.{% else %}Esta simulación se quedó sin actor. Asigna un reemplazo para completar el equipo.{% endif %}</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>{% if puede_asignar_actor and hay_rechazos %}Esta simulación se quedó sin actor. Asigna un reemplazo para completar el equipo.{% elif puede_asignar_actor %}Falta asignar un actor para completar el equipo.{% else %}Si un actor ya no puede asistir, puedes reemplazarlo.{% endif %}</span>
           <span class="d-flex flex-wrap gap-2">
-            {% if puede_asignar_actor %}<a href="{% url 'simulactores:asignar_actor' solicitud.uuid %}" class="btn btn-granate btn-pildora">{% if solicitud.estado == 'Aprobada' %}Asignar actor{% else %}Asignar reemplazo{% endif %}</a>{% endif %}
+            {% if puede_asignar_actor %}<a href="{% url 'simulactores:asignar_actor' solicitud.uuid %}" class="btn btn-granate btn-pildora">{% if hay_rechazos %}Asignar reemplazo{% else %}Asignar actor{% endif %}</a>{% endif %}
             {% if puede_reasignar_actor %}<a href="{% url 'simulactores:reasignar_actor' solicitud.uuid %}" class="btn btn-claro btn-pildora">Reasignar actor</a>{% endif %}
           </span>
         </div>

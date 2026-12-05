@@ -683,6 +683,7 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
             solicitud.estado in asignacion_service.ESTADOS_PARA_ASIGNAR
             and asignacion_service.cupos_libres(solicitud) > 0
         ),
+        'hay_rechazos': bool(asignacion_service.rechazos(solicitud)),
         'puede_reasignar_actor': (
             solicitud.estado in asignacion_service.ESTADOS_PARA_REASIGNAR
             and asignacion_service.asignaciones_vigentes(solicitud).exists()

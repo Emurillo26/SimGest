@@ -41,6 +41,7 @@ def asignar_actor_view(request, solicitud_uuid):
                 solicitud, request.POST.get('actor'),
                 realizado_por=request.user, ip_origen=_ip(request),
                 excepcion_manual=request.POST.get('excepcion') == '1',
+                motivo_excepcion=request.POST.get('motivo_excepcion', ''),
             )
         except AsignacionError as error:
             messages.error(request, str(error))
@@ -78,6 +79,7 @@ def reasignar_actor_view(request, solicitud_uuid):
                 solicitud, request.POST.get('asignacion'), request.POST.get('actor'),
                 realizado_por=request.user, ip_origen=_ip(request),
                 excepcion_manual=request.POST.get('excepcion') == '1',
+                motivo_excepcion=request.POST.get('motivo_excepcion', ''),
             )
         except AsignacionError as error:
             messages.error(request, str(error))
@@ -128,6 +130,8 @@ def _pantalla(request, solicitud, modo, vigentes=()):
         'hay_excepciones': hay_excepciones,
         'solo_excepciones': solo_excepciones,
         'excepcion_marcada': request.POST.get('excepcion') == '1',
+        'motivo_excepcion': request.POST.get('motivo_excepcion', ''),
+        'max_motivo_excepcion': servicio.MAX_MOTIVO_EXCEPCION,
         'asignacion_elegida': request.POST.get('asignacion') or (str(vigentes[0].uuid) if len(vigentes) == 1 else ''),
         'actor_elegido': request.POST.get('actor', ''),
     })

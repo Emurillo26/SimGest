@@ -96,6 +96,20 @@ def totales(resultado):
     ]
 
 
+ENCABEZADOS_DIFERENCIAS = ['Actor', 'Período del pago', 'Calculado', 'Pagado', 'Diferencia', 'Referencia']
+
+
+def filas_diferencias(resultado):
+    return [{
+        'actor': d['actor'].usuario.nombre,
+        'periodo': d['periodo'] + (' (complementario)' if d['pago'].complementario else ''),
+        'calculado': d['calculado'],
+        'pagado': d['pagado'],
+        'diferencia': d['diferencia'],
+        'referencia': d['pago'].referencia or '—',
+    } for d in resultado.get('diferencias', [])]
+
+
 def _decimal(valor):
     return Decimal(str(valor))
 
@@ -179,6 +193,20 @@ def generar_excel(resultado):
         7: (resultado['total_pagado'], COLONES),
         8: (resultado['total_pendiente'], COLONES),
     })
+    if resultado.get('diferencias'):
+        fila += 2
+        hoja.cell(row=fila, column=1, value='Pagos registrados con un monto distinto al calculado').font = Font(
+            bold=True, color=COLOR_MARCA)
+        fila += 1
+        encabezados(hoja, fila, ENCABEZADOS_DIFERENCIAS)
+        fila += 1
+        for r in filas_diferencias(resultado):
+            valores = [r['actor'], r['periodo'], r['calculado'], r['pagado'], r['diferencia'], r['referencia']]
+            for col, valor in enumerate(valores, start=1):
+                celda = hoja.cell(row=fila, column=col, value=float(valor) if isinstance(valor, Decimal) else valor)
+                if col in (3, 4, 5):
+                    celda.number_format = COLONES
+            fila += 1
     anchos(hoja, [30, 26, 14, 14, 14, 16, 16, 16, 12])
 
     # Hoja 2: una fila por simulación, con subtotal por actor
@@ -310,6 +338,18 @@ def generar_pdf(resultado):
     estilo.add('ALIGN', (1, 1), (7, -1), 'RIGHT')
     tabla.setStyle(estilo)
     elementos.append(tabla)
+
+    if resultado.get('diferencias'):
+        elementos.append(Paragraph('Pagos registrados con un monto distinto al calculado', subtitulo))
+        datos = [[Paragraph(f'<font color="white"><b>{t}</b></font>', celda) for t in ENCABEZADOS_DIFERENCIAS]]
+        for r in filas_diferencias(resultado):
+            datos.append([Paragraph(r['actor'], celda), r['periodo'], colones(r['calculado']),
+                          colones(r['pagado']), colones(r['diferencia']), r['referencia']])
+        tabla = Table(datos, repeatRows=1, colWidths=[6 * cm, 4 * cm, 3.4 * cm, 3.4 * cm, 3.4 * cm, 4 * cm])
+        estilo = estilo_tabla(con_total=False)
+        estilo.add('ALIGN', (2, 1), (4, -1), 'RIGHT')
+        tabla.setStyle(estilo)
+        elementos.append(tabla)
 
     # Detalle por simulación, agrupado por actor
     elementos.append(Paragraph('Detalle por simulación', subtitulo))

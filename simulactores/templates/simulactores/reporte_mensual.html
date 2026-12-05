@@ -8,6 +8,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
+  <script src="{% static 'simulactores/js/select_buscable.js' %}" defer></script>
+  <script src="{% static 'simulactores/js/selector_anio.js' %}" defer></script>
   {% include 'simulactores/_tema.html' %}
 </head>
 <body>
@@ -118,11 +120,38 @@
                 <div><dt>Horas de simulación</dt><dd>{{ resultado.total_horas|floatformat:2 }} h</dd></div>
                 <div><dt>Horas pagables (con 1 h de preparación por simulación)</dt><dd>{{ resultado.total_horas_pago|floatformat:2 }} h</dd></div>
                 <div><dt>Total pagado</dt><dd>₡{{ resultado.resumen.pagado|floatformat:2 }}</dd></div>
+                {% if resultado.diferencias %}<div><dt>Diferencia en pagos registrados</dt><dd>₡{{ resultado.total_diferencia|floatformat:2 }}</dd></div>{% endif %}
                 <div><dt>Total pendiente</dt><dd>₡{{ resultado.resumen.pendiente|floatformat:2 }}</dd></div>
                 <div class="resumen-mes-total"><dt>Total del período</dt><dd>₡{{ resultado.total_monto|floatformat:2 }}</dd></div>
               </dl>
             </article>
           </section>
+
+          {% if resultado.diferencias %}
+            <section class="panel-tabla">
+              <div class="alert alert-warning m-3 mb-0" role="status">
+                <strong>Pagos registrados con un monto distinto al calculado.</strong>
+                Los montos del reporte son los calculados; aquí está lo que realmente se pagó.
+              </div>
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Actor</th><th>Período del pago</th><th class="col-monto">Calculado</th><th class="col-monto">Pagado</th><th class="col-monto">Diferencia</th><th>Referencia</th></tr></thead>
+                  <tbody>
+                    {% for d in resultado.diferencias %}
+                      <tr>
+                        <td class="fw-semibold">{{ d.actor.usuario.nombre }}</td>
+                        <td>{{ d.periodo }}{% if d.pago.complementario %} (complementario){% endif %}</td>
+                        <td class="col-monto">₡{{ d.calculado|floatformat:2 }}</td>
+                        <td class="col-monto">₡{{ d.pagado|floatformat:2 }}</td>
+                        <td class="col-monto">₡{{ d.diferencia|floatformat:2 }}</td>
+                        <td>{{ d.pago.referencia|default:"—" }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          {% endif %}
 
           <section class="panel-tabla">
             <div class="table-responsive">
