@@ -12,6 +12,7 @@ import datetime
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Bitacora, Categoria, Escenario, Rol, Solicitud, Usuario
 
@@ -35,8 +36,11 @@ class BaseSprint2(TestCase):
             nombre='Escenario base', descripcion='Descripción', guion='Guion', tipo='Otro')
         self.escenario.categorias.add(self.categoria)
 
-    def crear_solicitud(self, estado='Pendiente', fecha=datetime.date(2026, 11, 5),
+    def crear_solicitud(self, estado='Pendiente', fecha=None,
                         hora=9, escenario=None):
+        # Por defecto, una fecha futura: las solicitudes con fecha pasada se cierran como «Vencida».
+        if fecha is None:
+            fecha = timezone.localdate() + datetime.timedelta(days=30)
         return Solicitud.objects.create(
             cliente=self.cliente, tipo_simulacion='Otro', fecha_evento=fecha,
             hora_inicio=datetime.time(hora), hora_fin=datetime.time(hora + 1),

@@ -11,7 +11,7 @@ class PaginacionPanelesTests(BaseSprint2):
 
     def test_panel_cliente_pagina_las_solicitudes_activas(self):
         for i in range(12):
-            self.crear_solicitud(fecha=datetime.date(2026, 11, 5) + datetime.timedelta(days=i), hora=9)
+            self.crear_solicitud(fecha=datetime.date.today() + datetime.timedelta(days=30 + i), hora=9)
         self.client.force_login(self.cliente)
         url = reverse('simulactores:dashboard_cliente')
         r1 = self.client.get(url)

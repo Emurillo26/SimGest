@@ -96,6 +96,8 @@
           <p class="caja-sub">Sigue el avance de tu solicitud.</p>
           {% if solicitud.estado == 'Cancelada' %}
             <div class="alert alert-secondary mb-0">Esta solicitud fue cancelada{% if solicitud.motivo_cancelacion %}: {{ solicitud.motivo_cancelacion }}{% endif %}.</div>
+          {% elif solicitud.estado == 'Vencida' %}
+            <div class="alert alert-secondary mb-0">Esta solicitud venció porque la fecha del evento ya pasó sin concretarse. Si aún necesitas la simulación, crea una nueva solicitud.</div>
           {% else %}
             <ol class="seguimiento">
               {% for paso in solicitud.estado|seguimiento %}

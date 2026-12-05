@@ -302,6 +302,8 @@ class Solicitud(models.Model):
         CONFIRMADA = 'Confirmada', 'Confirmada'
         COMPLETADA = 'Completada', 'Completada'
         CANCELADA = 'Cancelada', 'Cancelada'
+        # La fecha del evento pasó sin que la solicitud llegara a tener actores: se cierra sola.
+        VENCIDA = 'Vencida', 'Vencida'
 
     TRANSICIONES_VALIDAS = {
         Estado.PENDIENTE: {Estado.EN_REVISION, Estado.CANCELADA},
@@ -311,6 +313,7 @@ class Solicitud(models.Model):
         Estado.CONFIRMADA: {Estado.COMPLETADA, Estado.CANCELADA},
         Estado.COMPLETADA: set(),
         Estado.CANCELADA: set(),
+        Estado.VENCIDA: set(),
     }
 
 
