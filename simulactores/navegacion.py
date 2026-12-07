@@ -128,6 +128,7 @@ VISTA_A_SECCION = {
     'simulactores:editar_perfil_actor': 'perfil_actores',
     'simulactores:historial_actor': 'perfil_actores',
     'simulactores:reasignar_actor': 'gestion_solicitudes',
+    'simulactores:registrar_actor_posterior': 'gestion_solicitudes',
     'simulactores:pagos_admin': 'pagos_actores',
     'simulactores:registrar_pago': 'pagos_actores',
     'simulactores:consulta_pagos': 'pagos_actores',

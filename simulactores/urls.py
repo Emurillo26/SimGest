@@ -18,6 +18,7 @@ from .disponibilidad_views import (
 )
 
 from .asignacion_views import asignar_actor_view, reasignar_actor_view
+from .asignacion_posterior_views import registrar_actor_posterior_view
 from .historial_actor_views import historial_actor_view
 from .perfil_actor_views import actores_admin_view, editar_perfil_actor_view
 from .escenario_estado_views import (
@@ -364,6 +365,12 @@ urlpatterns = [
         'gestion-solicitudes/<uuid:solicitud_uuid>/reasignar-actor/',
         reasignar_actor_view,
         name='reasignar_actor'
+    ),
+    # T09 - Registrar el actor que realizó una simulación ya pasada
+    path(
+        'gestion-solicitudes/<uuid:solicitud_uuid>/registrar-actor/',
+        registrar_actor_posterior_view,
+        name='registrar_actor_posterior'
     ),
 
     # ------------------------------------------------------------

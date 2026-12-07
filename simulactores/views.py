@@ -27,7 +27,7 @@ from .models import (
     Actor, Asignacion, Bitacora, Categoria, Escenario, HistorialAcceso, Pago, Rol,
     Solicitud, SolicitudDocumento, TipoSimulacion, Usuario,
 )
-from . import asignacion_service
+from . import asignacion_posterior, asignacion_service
 from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
 from .signals import _resumen as _resumen_solicitud
@@ -688,6 +688,8 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
             solicitud.estado in asignacion_service.ESTADOS_PARA_REASIGNAR
             and asignacion_service.asignaciones_vigentes(solicitud).exists()
         ),
+        # T09: simulación ya pasada sin actor -> registrar quién la realizó
+        'puede_registrar_posterior': asignacion_posterior.puede_registrar_posterior(solicitud),
         # HU-19: estados a los que se puede pasar desde el estado actual
         'estado_form': CambiarEstadoSolicitudForm(initial={'estado': solicitud.estado}),
         'transiciones_permitidas': [

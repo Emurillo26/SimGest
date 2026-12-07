@@ -87,7 +87,7 @@
                 <tr>
                   <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.excepcion_manual %}<small>Excepción manual{% if a.motivo_excepcion %}: {{ a.motivo_excepcion }}{% endif %}</small>{% endif %}{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
                   <td>{% include 'simulactores/_estado_badge.html' with estado=a.estado %}</td>
-                  <td>{% if a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                  <td>{% if a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% elif a.estado == 'Ejecutada' and a.hora_inicio_real %}Horario real: {{ a.hora_inicio_real|time:"H:i" }} – {{ a.hora_fin_real|time:"H:i" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -98,7 +98,14 @@
           {% endif %}
         {% endwith %}
 
-        {% if puede_asignar_actor or puede_reasignar_actor %}
+        {% if puede_registrar_posterior %}
+        <div class="sd-aviso">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Esta simulación ya pasó y le falta actor. Si se realizó, registra quién la hizo para que sus horas cuenten en el pago.</span>
+          <span class="d-flex flex-wrap gap-2">
+            <a href="{% url 'simulactores:registrar_actor_posterior' solicitud.uuid %}" class="btn btn-granate btn-pildora">Registrar actor que la realizó</a>
+          </span>
+        </div>
+        {% elif puede_asignar_actor or puede_reasignar_actor %}
         <div class="sd-aviso">
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>{% if puede_asignar_actor and hay_rechazos %}Esta simulación se quedó sin actor. Asigna un reemplazo para completar el equipo.{% elif puede_asignar_actor %}Falta asignar un actor para completar el equipo.{% else %}Si un actor ya no puede asistir, puedes reemplazarlo.{% endif %}</span>
           <span class="d-flex flex-wrap gap-2">
