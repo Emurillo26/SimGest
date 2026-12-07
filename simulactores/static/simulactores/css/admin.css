@@ -82,3 +82,19 @@
 .nueva-categoria-bloque { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #ededed; }
 .nueva-categoria-icono { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f7e8eb; color: #a61f3d; font-weight: bold; margin-right: .5rem; }
 @media (max-width: 767.98px) { .esc-detalle-grid { grid-template-columns: 1fr; } }
+
+/* T12: simulaciones por escuela en el panel del administrador */
+.periodo-escuelas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 1rem; }
+.periodo-escuelas .form-control, .periodo-escuelas .form-select { width: auto; }
+.periodo-escuelas .esc-anio { width: 6.5rem; }
+.periodo-escuelas [data-solo]:not([hidden]) { display: inline-flex; gap: 8px; }
+.periodo-escuelas [data-solo][hidden] { display: none; }
+.barras-escuela { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.barras-escuela li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr 2.5rem; align-items: center; gap: 10px; }
+.be-nombre { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.be-pista { height: 12px; border-radius: 999px; background: var(--celeste-claro, #e8eff5); overflow: hidden; }
+.be-barra { display: block; height: 100%; border-radius: 999px; background: var(--celeste, #92B6BC); min-width: 4px; }
+.be-barra.be-primera { background: var(--vino, #79242F); }
+.be-num { font-weight: 700; text-align: right; color: var(--vino-oscuro, #3b1017); }
+html[data-tema="oscuro"] .be-pista { background: #24343d; }
+html[data-tema="oscuro"] .be-num { color: #f1e4e6; }

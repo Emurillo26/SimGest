@@ -52,16 +52,57 @@
         </article>
       </section>
 
-      <section class="caja">
-        <div class="caja-titulo"><h2>Solicitudes por estado</h2></div>
-        {% if por_estado %}
-          <div class="barra-estados" role="img" aria-label="Solicitudes por estado">
-            {% for e in por_estado %}<span class="seg-{{ e.clase }}" style="flex: {{ e.cantidad }};" title="{{ e.etiqueta }}: {{ e.cantidad }}"></span>{% endfor %}
-          </div>
-          <div class="leyenda-estados mt-3">
-            {% for e in por_estado %}<span class="estado estado-{{ e.clase }}"><i></i>{{ e.etiqueta }} ({{ e.cantidad }})</span>{% endfor %}
-          </div>
-        {% else %}<p class="text-muted mb-0">Aún no hay solicitudes.</p>{% endif %}
+      <section class="dos-columnas">
+        <article class="caja">
+          <div class="caja-titulo"><h2>Solicitudes por estado</h2></div>
+          {% if por_estado %}
+            <div class="barra-estados" role="img" aria-label="Solicitudes por estado">
+              {% for e in por_estado %}<span class="seg-{{ e.clase }}" style="flex: {{ e.cantidad }};" title="{{ e.etiqueta }}: {{ e.cantidad }}"></span>{% endfor %}
+            </div>
+            <div class="leyenda-estados mt-3">
+              {% for e in por_estado %}<span class="estado estado-{{ e.clase }}"><i></i>{{ e.etiqueta }} ({{ e.cantidad }})</span>{% endfor %}
+            </div>
+          {% else %}<p class="text-muted mb-0">Aún no hay solicitudes.</p>{% endif %}
+        </article>
+
+        <article class="caja" id="por-escuela">
+          <div class="caja-titulo"><h2>Simulaciones por escuela</h2><span class="text-muted small">{{ periodo_escuelas.etiqueta }}</span></div>
+          <form method="get" action="#por-escuela" class="periodo-escuelas" data-periodo-escuelas>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de período">
+              <input type="radio" class="btn-check" name="esc_periodo" id="esc-mes" value="mes" {% if periodo_escuelas.tipo == 'mes' %}checked{% endif %}>
+              <label class="btn btn-outline-secondary" for="esc-mes">Mes</label>
+              <input type="radio" class="btn-check" name="esc_periodo" id="esc-cuatri" value="cuatrimestre" {% if periodo_escuelas.tipo == 'cuatrimestre' %}checked{% endif %}>
+              <label class="btn btn-outline-secondary" for="esc-cuatri">Cuatrimestre</label>
+            </div>
+            <span data-solo="mes" {% if periodo_escuelas.tipo != 'mes' %}hidden{% endif %}>
+              <label class="visually-hidden" for="esc-mes-valor">Mes</label>
+              <input type="month" name="esc_mes" id="esc-mes-valor" class="form-control form-control-sm" value="{{ periodo_escuelas.mes }}">
+            </span>
+            <span data-solo="cuatrimestre" {% if periodo_escuelas.tipo != 'cuatrimestre' %}hidden{% endif %}>
+              <label class="visually-hidden" for="esc-cuatri-valor">Cuatrimestre</label>
+              <select name="esc_cuatri" id="esc-cuatri-valor" class="form-select form-select-sm">
+                {% for numero, nombre in cuatrimestres %}<option value="{{ numero }}" {% if periodo_escuelas.cuatri == numero %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+              </select>
+              <label class="visually-hidden" for="esc-anio">Año</label>
+              <input type="number" name="esc_anio" id="esc-anio" class="form-control form-control-sm esc-anio" min="2000" max="2100" value="{{ periodo_escuelas.anio }}">
+            </span>
+            <button type="submit" class="btn btn-claro btn-sm btn-pildora">Ver</button>
+          </form>
+          {% if por_escuela %}
+            <ul class="barras-escuela" aria-label="Simulaciones por escuela en {{ periodo_escuelas.etiqueta }}">
+              {% for e in por_escuela %}
+                <li title="{{ e.escuela }}: {{ e.cantidad }} ({{ e.porcentaje }} %)">
+                  <span class="be-nombre">{{ e.escuela }}</span>
+                  <span class="be-pista"><span class="be-barra{% if forloop.first %} be-primera{% endif %}" style="width: {{ e.ancho }}%;"></span></span>
+                  <span class="be-num">{{ e.cantidad }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+            <p class="panel-sub mb-0 mt-3">Total del período: <strong>{{ total_solicitudes_periodo }}</strong> solicitud{{ total_solicitudes_periodo|pluralize:"es" }}. No se cuentan las canceladas ni las vencidas.</p>
+          {% else %}
+            <p class="text-muted mb-0 mt-3">No hay simulaciones en {{ periodo_escuelas.etiqueta|lower }}.</p>
+          {% endif %}
+        </article>
       </section>
 
       <section class="caja">
@@ -84,5 +125,20 @@
     </main>
   </div>
 </div>
+<script>
+  // T12: muestra el selector del período elegido y actualiza el gráfico al cambiarlo.
+  document.querySelectorAll('[data-periodo-escuelas]').forEach(function (form) {
+    function mostrar() {
+      var tipo = form.querySelector('input[name="esc_periodo"]:checked').value;
+      form.querySelectorAll('[data-solo]').forEach(function (bloque) {
+        var activo = bloque.getAttribute('data-solo') === tipo;
+        bloque.hidden = !activo;
+        bloque.querySelectorAll('input, select').forEach(function (campo) { campo.disabled = !activo; });
+      });
+    }
+    mostrar();
+    form.addEventListener('change', function () { mostrar(); form.submit(); });
+  });
+</script>
 </body>
 </html>

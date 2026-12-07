@@ -27,7 +27,7 @@ from .models import (
     Actor, Asignacion, Bitacora, Categoria, Escenario, HistorialAcceso, Pago, Rol,
     Solicitud, SolicitudDocumento, TipoSimulacion, Usuario,
 )
-from . import asignacion_posterior, asignacion_service
+from . import asignacion_posterior, asignacion_service, reporte_escuelas
 from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
 from .signals import _resumen as _resumen_solicitud
@@ -488,7 +488,18 @@ def dashboard_administrador_view(request):
     ]
     por_estado = [e for e in por_estado if e['cantidad']]
 
+    # T12: simulaciones por escuela en el mes o cuatrimestre elegido.
+    periodo_escuelas = reporte_escuelas.leer_periodo(request.GET)
+    por_escuela, total_por_escuela = reporte_escuelas.simulaciones_por_escuela(
+        periodo_escuelas['desde'], periodo_escuelas['hasta'])
+
     return render(request, 'simulactores/dashboard_administrador.html', {
+        'periodo_escuelas': periodo_escuelas,
+        'por_escuela': por_escuela,
+        'total_por_escuela': total_por_escuela,
+        'total_solicitudes_periodo': reporte_escuelas.solicitudes_del_periodo(
+            periodo_escuelas['desde'], periodo_escuelas['hasta']).count(),
+        'cuatrimestres': reporte_escuelas.CUATRIMESTRES,
         'resumen': resumen,
         'solicitudes_recientes': solicitudes_recientes,
         'pendientes': pendientes,
