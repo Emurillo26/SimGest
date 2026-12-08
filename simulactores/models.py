@@ -402,8 +402,6 @@ class Solicitud(models.Model):
         if nuevo_estado == E.APROBADA:
             if self.fecha_evento < hoy:
                 return 'La fecha del evento ya pasó, así que la solicitud no se puede aprobar.'
-            if not self.escenario_id:
-                return 'Primero hay que asignar un escenario a la solicitud.'
             if self.esperando_aprobacion_cliente():
                 return 'El cliente todavía no ha aceptado el escenario propuesto. La aprobación la hace el cliente.'
 

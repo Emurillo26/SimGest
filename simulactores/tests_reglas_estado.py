@@ -50,11 +50,10 @@ class ReglasDeEstadoTests(BaseSprint2):
         self.assertEqual(s.estado, 'En Revisión')
         self.assertContains(r, 'todavía no ha aceptado el escenario')
 
-    def test_no_se_aprueba_sin_escenario(self):
+    def test_se_aprueba_sin_escenario_porque_el_cliente_envia_los_documentos(self):
         s = self.solicitud('En Revisión', escenario=None)
-        r = self.cambiar(s, 'Aprobada')
-        self.assertEqual(s.estado, 'En Revisión')
-        self.assertContains(r, 'asignar un escenario')
+        self.cambiar(s, 'Aprobada')
+        self.assertEqual(s.estado, 'Aprobada')
 
     def test_con_plazo_del_cliente_vencido_y_fecha_futura_el_admin_puede_aprobar(self):
         s = self.solicitud('En Revisión', fecha_limite_aprobacion=timezone.now() - datetime.timedelta(days=1))
