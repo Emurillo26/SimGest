@@ -120,6 +120,16 @@
     }
 
     function cerrar() {
+      // Si escribió parte de un nombre y no eligió de la lista, se toma la primera coincidencia
+      // (antes el filtro se enviaba sin actor y «no encontraba» a nadie).
+      var q = normalizar(input.value);
+      if (q && input.value !== textoElegido()) {
+        var coincidencia = opciones.filter(function (op) { return op.valor && op.clave.indexOf(q) !== -1; })[0];
+        if (coincidencia && coincidencia.valor !== select.value) {
+          select.value = coincidencia.valor;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
       // Si borró el texto, vuelve a la opción vacía («Todos»).
       if (!input.value.trim() && select.value && !select.required) {
         select.value = '';

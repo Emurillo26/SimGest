@@ -9,9 +9,11 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/admin.css' %}" rel="stylesheet">
+  <script src="{% static 'simulactores/js/select_buscable.js' %}" defer></script>
   {% include 'simulactores/_tema.html' %}
   <style>
     .sol-sin-lateral{display:block !important;}
+    .sol-filtro-actor{min-width:13rem;flex:0 1 15rem;}
     .sol-lista{display:flex;flex-direction:column;gap:10px;padding:4px 16px 8px;}
     .sol-card{border:1px solid rgba(122,36,49,.12);border-left:5px solid #7a2431;border-radius:16px;background:#fff;box-shadow:0 1px 6px rgba(59,16,23,.06);transition:box-shadow .15s,transform .15s;}
     .sol-card:hover{box-shadow:0 6px 18px rgba(59,16,23,.12);transform:translateY(-1px);}
@@ -72,6 +74,13 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
             <input type="text" name="q" class="form-control" value="{{ busqueda|default_if_none:'' }}" placeholder="Buscar por número de solicitud o cliente" aria-label="Buscar solicitud">
           </div>
+          <div class="sol-filtro-actor">
+            <label class="visually-hidden" for="f-actor">Actor</label>
+            <select id="f-actor" name="actor" class="form-select" data-buscable="Buscar actor…">
+              <option value="">Todos los actores</option>
+              {% for a in actores %}<option value="{{ a.uuid }}" {% if filtro_actor == a.uuid|stringformat:"s" %}selected{% endif %}>{{ a.usuario.nombre }}</option>{% endfor %}
+            </select>
+          </div>
           <label class="small text-muted mb-0" for="f-desde">Evento desde</label>
           <input type="date" id="f-desde" name="desde" class="form-control" style="max-width:10.5rem" value="{{ filtro_desde }}">
           <label class="small text-muted mb-0" for="f-hasta">hasta</label>
@@ -112,9 +121,13 @@
                 <div><dt>Folio</dt><dd>{{ solicitud.numero_solicitud }}</dd></div>
                 <div><dt>Escenario</dt><dd>{{ solicitud.escenario.nombre|default:"Sin proponer" }}</dd></div>
                 <div><dt>Actores requeridos</dt><dd>{{ solicitud.cantidad_interpretes }}</dd></div>
+                <div><dt>Actores asignados</dt><dd>{% for asig in solicitud.actores_vigentes %}{{ asig.actor.usuario.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno{% endfor %}</dd></div>
                 <div><dt>Fecha y hora del evento</dt><dd>{{ solicitud.fecha_evento }} · {{ solicitud.hora_inicio }} – {{ solicitud.hora_fin }}</dd></div>
               </dl>
               <a href="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}" class="btn btn-claro btn-pildora">Ver completa</a>
+              {% if solicitud.estado == 'Aprobada' or solicitud.estado == 'Actor Asignado' %}
+                <a href="{% url 'simulactores:asignar_actor' solicitud.uuid %}" class="btn btn-claro btn-pildora">{% if solicitud.actores_vigentes %}Cambiar actor{% else %}Asignar actor{% endif %}</a>
+              {% endif %}
             </div>
           </details>
           {% endfor %}

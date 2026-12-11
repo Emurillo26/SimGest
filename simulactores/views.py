@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -603,9 +603,22 @@ def solicitudes_admin_view(request):
     """
     marcar_vencidas()
 
-    solicitudes = Solicitud.objects.select_related('cliente', 'escenario').all().order_by('-fecha_solicitud')
+    solicitudes = (
+        Solicitud.objects.select_related('cliente', 'escenario').order_by('-fecha_solicitud')
+        .prefetch_related(Prefetch(
+            'asignaciones',
+            queryset=Asignacion.objects.filter(estado__in=asignacion_service.ESTADOS_VIGENTES)
+            .select_related('actor__usuario'),
+            to_attr='actores_vigentes',
+        ))
+    )
 
     filtro_estado = request.GET.get('estado', '')
+    filtro_actor = request.GET.get('actor', '').strip()
+    try:
+        filtro_actor = str(uuid_lib.UUID(filtro_actor)) if filtro_actor else ''
+    except ValueError:
+        filtro_actor = ''
     busqueda = request.GET.get('q', '').strip()
     desde_txt = request.GET.get('desde', '').strip()
     hasta_txt = request.GET.get('hasta', '').strip()
@@ -614,6 +627,11 @@ def solicitudes_admin_view(request):
 
     if filtro_estado:
         solicitudes = solicitudes.filter(estado=filtro_estado)
+    if filtro_actor:
+        solicitudes = solicitudes.filter(
+            asignaciones__actor__uuid=filtro_actor,
+            asignaciones__estado__in=asignacion_service.ESTADOS_VIGENTES,
+        ).distinct()
     if busqueda:
         solicitudes = solicitudes.filter(
             Q(numero_solicitud__icontains=busqueda)
@@ -637,14 +655,17 @@ def solicitudes_admin_view(request):
         'solicitudes': solicitudes_pagina,
         'busqueda': busqueda,
         'filtro_estado': filtro_estado,
+        'filtro_actor': filtro_actor,
+        'actores': Actor.objects.select_related('usuario').order_by('usuario__nombre'),
         'estados': Solicitud.Estado.choices,
         'filtro_desde': desde_txt if desde else '',
         'filtro_hasta': hasta_txt if hasta else '',
-        'hay_filtros': bool(filtro_estado or busqueda or desde or hasta),
+        'hay_filtros': bool(filtro_estado or filtro_actor or busqueda or desde or hasta),
         # Se usan en los enlaces de las pestañas y de la paginación para no perder filtros.
-        'qs_sin_estado': _querystring(q=busqueda, desde=desde_txt if desde else '', hasta=hasta_txt if hasta else ''),
+        'qs_sin_estado': _querystring(
+            q=busqueda, actor=filtro_actor, desde=desde_txt if desde else '', hasta=hasta_txt if hasta else ''),
         'qs_completo': _querystring(
-            q=busqueda, estado=filtro_estado,
+            q=busqueda, estado=filtro_estado, actor=filtro_actor,
             desde=desde_txt if desde else '', hasta=hasta_txt if hasta else '',
         ),
     })
