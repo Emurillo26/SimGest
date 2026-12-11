@@ -31,3 +31,8 @@ Thumbs.db
 
 # Copia de credenciales con otro nombre
 .env.txt
+
+# Entornos virtuales con punto y archivos de prueba locales
+.venv/
+simgest/settings_test.py
+*.sqlite3
