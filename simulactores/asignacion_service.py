@@ -299,6 +299,52 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
     return asignacion
 
 
+def problema_para_aprobar_y_asignar(solicitud):
+    """M08: texto del motivo por el que no se puede aprobar y asignar en un solo paso, o None si sí se puede.
+
+    Se aplican las mismas validaciones de estado que al aprobar a mano (`motivo_no_puede_pasar_a`).
+    """
+    if solicitud.estado != Solicitud.Estado.EN_REVISION:
+        return f'La solicitud está en estado «{solicitud.estado}», no «En Revisión».'
+    if not solicitud.puede_transicionar_a(Solicitud.Estado.APROBADA):
+        return 'La solicitud no se puede aprobar desde su estado actual.'
+    if cupos_libres(solicitud) == 0:
+        return 'Esta solicitud ya tiene todos los actores que necesita.'
+    return solicitud.motivo_no_puede_pasar_a(Solicitud.Estado.APROBADA)
+
+
+def aprobar_y_asignar(solicitud, actor_id, realizado_por=None, ip_origen=None):
+    """M08: aprueba la solicitud (En Revisión → Aprobada) y le asigna el actor en una sola operación.
+
+    Todo o nada: si el actor no se puede asignar (disponibilidad, conflicto de agenda…) la solicitud
+    se queda en «En Revisión». Devuelve la Asignacion creada.
+    """
+    with transaction.atomic():
+        solicitud = Solicitud.objects.select_for_update().select_related('cliente').get(pk=solicitud.pk)
+        problema = problema_para_aprobar_y_asignar(solicitud)
+        if problema:
+            raise AsignacionError(f'No se puede aprobar y asignar: {problema}')
+
+        solicitud.estado = Solicitud.Estado.APROBADA
+        solicitud.save()
+        registrar_cambios(
+            solicitud.cliente, 'Cambio de estado por administrador',
+            [('estado', Solicitud.Estado.EN_REVISION, Solicitud.Estado.APROBADA),
+             ('aprobada_con_asignacion', None, 'Sí')],
+            realizado_por=realizado_por, ip_origen=ip_origen,
+        )
+        # Si el actor no es válido, AsignacionError deshace también la aprobación.
+        asignacion = asignar_actor(solicitud, actor_id, realizado_por=realizado_por, ip_origen=ip_origen)
+
+    notificar(
+        solicitud.cliente,
+        f'Tu solicitud {solicitud.numero_solicitud} fue aprobada.',
+        asunto='Tu solicitud fue aprobada en Simulactores',
+        enlace=reverse('simulactores:detalle_solicitud', args=[solicitud.uuid]),
+    )
+    return asignacion
+
+
 def cambios_pendientes(solicitud):
     """Asignaciones vigentes cuyo actor pidió dejar la simulación y esperan respuesta del administrador."""
     return solicitud.asignaciones.filter(

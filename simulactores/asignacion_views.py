@@ -51,7 +51,14 @@ def asignar_actor_view(request, solicitud_uuid):
     """HU-44: el administrador elige un actor disponible para la solicitud."""
     solicitud = get_object_or_404(Solicitud.objects.select_related('cliente', 'escenario'), uuid=solicitud_uuid)
 
-    if solicitud.estado not in servicio.ESTADOS_PARA_ASIGNAR or servicio.cupos_libres(solicitud) == 0:
+    # M08: una solicitud «En Revisión» se aprueba y se le asigna el actor en este mismo paso.
+    aprueba_al_asignar = solicitud.estado == Solicitud.Estado.EN_REVISION
+    if aprueba_al_asignar:
+        problema = servicio.problema_para_aprobar_y_asignar(solicitud)
+        if problema:
+            messages.error(request, f'No se puede aprobar y asignar: {problema}')
+            return _volver(solicitud)
+    elif solicitud.estado not in servicio.ESTADOS_PARA_ASIGNAR or servicio.cupos_libres(solicitud) == 0:
         messages.error(
             request,
             'Esta solicitud no admite asignar un actor en este momento '
@@ -61,19 +68,28 @@ def asignar_actor_view(request, solicitud_uuid):
 
     if request.method == 'POST':
         try:
-            asignacion = servicio.asignar_actor(
-                solicitud, request.POST.get('actor'),
-                realizado_por=request.user, ip_origen=_ip(request),
-                excepcion_manual=request.POST.get('excepcion') == '1',
-                motivo_excepcion=request.POST.get('motivo_excepcion', ''),
-            )
+            if aprueba_al_asignar:
+                asignacion = servicio.aprobar_y_asignar(
+                    solicitud, request.POST.get('actor'),
+                    realizado_por=request.user, ip_origen=_ip(request),
+                )
+            else:
+                asignacion = servicio.asignar_actor(
+                    solicitud, request.POST.get('actor'),
+                    realizado_por=request.user, ip_origen=_ip(request),
+                    excepcion_manual=request.POST.get('excepcion') == '1',
+                    motivo_excepcion=request.POST.get('motivo_excepcion', ''),
+                )
         except AsignacionError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, _mensaje_exito('Actor asignado', asignacion))
+            if aprueba_al_asignar:
+                messages.success(request, 'Solicitud aprobada y actor asignado correctamente. Se notificó al actor y al cliente.')
+            else:
+                messages.success(request, _mensaje_exito('Actor asignado', asignacion))
             return _volver(solicitud)
 
-    return _pantalla(request, solicitud, modo='asignar')
+    return _pantalla(request, solicitud, modo='asignar', aprueba_al_asignar=aprueba_al_asignar)
 
 
 @modulo_requerido('gestion_solicitudes')
@@ -119,7 +135,7 @@ def _mensaje_exito(accion, asignacion):
     return f'{accion} correctamente{extra}. Se notificó al actor y al cliente.'
 
 
-def _pantalla(request, solicitud, modo, vigentes=()):
+def _pantalla(request, solicitud, modo, vigentes=(), aprueba_al_asignar=False):
     # Al reasignar, el actor que sale no se vuelve a ofrecer.
     salientes = [a.actor_id for a in vigentes]
     filtro = FiltroFisicoForm(request.GET or None)
@@ -151,6 +167,7 @@ def _pantalla(request, solicitud, modo, vigentes=()):
         'vigentes': vigentes,
         'rechazos': rechazos,
         'es_reemplazo': es_reemplazo,
+        'aprueba_al_asignar': aprueba_al_asignar,
         'hay_excepciones': hay_excepciones,
         'solo_excepciones': solo_excepciones,
         'excepcion_marcada': request.POST.get('excepcion') == '1',

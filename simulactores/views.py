@@ -763,6 +763,11 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
             and asignacion_service.cupos_libres(solicitud) > 0
         ),
         'hay_rechazos': bool(asignacion_service.rechazos(solicitud)),
+        # M08: aprobar y asignar actor en un solo paso (solicitud En Revisión que ya se puede aprobar)
+        'puede_aprobar_y_asignar': (
+            solicitud.estado == Solicitud.Estado.EN_REVISION
+            and asignacion_service.problema_para_aprobar_y_asignar(solicitud) is None
+        ),
         # C-2 / R04: actores que pidieron dejar la simulación y esperan respuesta
         'cambios_pendientes': list(asignacion_service.cambios_pendientes(solicitud)),
         'puede_reasignar_actor': (

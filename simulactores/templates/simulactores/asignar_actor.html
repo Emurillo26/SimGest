@@ -30,6 +30,10 @@
         {% endfor %}
       {% endif %}
 
+      {% if aprueba_al_asignar %}
+        <div class="alert alert-info py-2 mb-0" role="alert" id="aviso-aprobar-y-asignar">Esta solicitud está <strong>En Revisión</strong>. Al elegir un actor se <strong>aprueba y se asigna en un solo paso</strong>; si el actor no se puede asignar, la solicitud no cambia de estado.</div>
+      {% endif %}
+
       {% if rechazos %}
         <div class="alert alert-warning py-2 mb-0" role="alert">
           {% for r in rechazos %}
@@ -138,7 +142,7 @@
           {% endif %}
           <div class="p-3 d-flex gap-2 justify-content-end">
             <a href="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}" class="btn-contorno">Volver al detalle</a>
-            <button type="submit" class="btn btn-granate btn-pildora">{% if es_reemplazo %}Confirmar reemplazo{% else %}Asignar actor{% endif %}</button>
+            <button type="submit" class="btn btn-granate btn-pildora">{% if es_reemplazo %}Confirmar reemplazo{% elif aprueba_al_asignar %}Aprobar y asignar actor{% else %}Asignar actor{% endif %}</button>
           </div>
         {% else %}
           <div class="panel-vacio">

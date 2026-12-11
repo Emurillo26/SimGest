@@ -125,6 +125,11 @@
             {% if puede_reasignar_actor %}<a href="{% url 'simulactores:reasignar_actor' solicitud.uuid %}" class="btn btn-claro btn-pildora">Reasignar actor</a>{% endif %}
           </span>
         </div>
+        {% elif puede_aprobar_y_asignar %}
+        <div class="sd-aviso">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Esta solicitud ya se puede aprobar. Puedes aprobarla y asignar el actor en un solo paso.</span>
+          <span class="d-flex flex-wrap gap-2"><a href="{% url 'simulactores:asignar_actor' solicitud.uuid %}" class="btn btn-granate btn-pildora">Aprobar y asignar actor</a></span>
+        </div>
         {% elif solicitud.estado != 'Aprobada' %}
           <p class="panel-sub mb-0 mt-3">Se puede asignar un actor cuando la solicitud está Aprobada.</p>
         {% endif %}
