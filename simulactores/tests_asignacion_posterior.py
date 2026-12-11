@@ -21,7 +21,10 @@ class T09RegistrarActorPosteriorTests(BaseAsignacion):
     def setUp(self):
         super().setUp()
         # Simulación de ayer (9:00 a 10:00) que se venció sin actor.
-        self.pasada = self.crear_solicitud(estado='Vencida', fecha=AYER, escenario=self.escenario)
+        # El sistema la cierra sola como «Cancelada» con el motivo de cierre automático.
+        self.pasada = self.crear_solicitud(estado='Cancelada', fecha=AYER, escenario=self.escenario)
+        self.pasada.motivo_cancelacion = Solicitud.MOTIVO_CIERRE_AUTOMATICO
+        self.pasada.save()
 
     def url(self, solicitud=None):
         return reverse('simulactores:registrar_actor_posterior', args=[(solicitud or self.pasada).uuid])
@@ -108,9 +111,17 @@ class T09RegistrarActorPosteriorTests(BaseAsignacion):
 
     def test_no_se_puede_en_una_solicitud_cancelada(self):
         self.pasada.estado = 'Cancelada'
+        self.pasada.motivo_cancelacion = 'El cliente desistió'
         self.pasada.save()
         self.registrar()
         self.assertFalse(Asignacion.objects.filter(solicitud=self.pasada).exists())
+
+    def test_si_se_puede_en_una_solicitud_cerrada_automaticamente_por_fecha(self):
+        self.registrar()
+        self.assertTrue(Asignacion.objects.filter(solicitud=self.pasada, estado='Ejecutada').exists())
+        self.pasada.refresh_from_db()
+        self.assertEqual(self.pasada.estado, 'Completada')
+        self.assertIsNone(self.pasada.motivo_cancelacion)
 
     def test_hoy_solo_se_puede_despues_de_la_hora_de_fin(self):
         hoy = timezone.localdate()

@@ -38,7 +38,7 @@ class BaseSprint2(TestCase):
 
     def crear_solicitud(self, estado='Pendiente', fecha=None,
                         hora=9, escenario=None):
-        # Por defecto, una fecha futura: las solicitudes con fecha pasada se cierran como «Vencida».
+        # Por defecto, una fecha futura: las solicitudes con fecha pasada se cierran como «Cancelada».
         if fecha is None:
             fecha = timezone.localdate() + datetime.timedelta(days=30)
         return Solicitud.objects.create(

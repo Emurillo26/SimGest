@@ -305,8 +305,6 @@ class Solicitud(models.Model):
         CONFIRMADA = 'Confirmada', 'Confirmada'
         COMPLETADA = 'Completada', 'Completada'
         CANCELADA = 'Cancelada', 'Cancelada'
-        # La fecha del evento pasó sin que la solicitud llegara a tener actores: se cierra sola.
-        VENCIDA = 'Vencida', 'Vencida'
 
     TRANSICIONES_VALIDAS = {
         Estado.PENDIENTE: {Estado.EN_REVISION, Estado.CANCELADA},
@@ -316,8 +314,11 @@ class Solicitud(models.Model):
         Estado.CONFIRMADA: {Estado.COMPLETADA, Estado.CANCELADA},
         Estado.COMPLETADA: set(),
         Estado.CANCELADA: set(),
-        Estado.VENCIDA: set(),
     }
+
+    # Las solicitudes con fecha pasada que nunca llegaron a tener actores se cierran solas como
+    # «Cancelada» con este motivo (ya no existe un estado «Vencida»).
+    MOTIVO_CIERRE_AUTOMATICO = 'Cerrada automáticamente: la fecha del evento ya pasó sin concretarse.'
 
 
     DIAS_PLAZO_APROBACION_ESCENARIO = 3
@@ -437,6 +438,12 @@ class Solicitud(models.Model):
         return bool(
             self.fecha_limite_aprobacion
             and timezone.now() > self.fecha_limite_aprobacion
+        )
+
+    def cerrada_automaticamente(self):
+        return (
+            self.estado == self.Estado.CANCELADA
+            and self.motivo_cancelacion == self.MOTIVO_CIERRE_AUTOMATICO
         )
 
     def esperando_aprobacion_cliente(self):

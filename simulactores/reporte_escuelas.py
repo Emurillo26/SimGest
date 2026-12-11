@@ -1,7 +1,7 @@
 """T12: cuántas simulaciones hizo cada escuela por mes o por cuatrimestre.
 
 Se cuentan las solicitudes cuya fecha de evento cae en el período, sin las
-canceladas ni las vencidas (esas simulaciones no se realizaron). La suma de
+canceladas (esas simulaciones no se realizaron). La suma de
 todas las escuelas es igual al total de solicitudes del período que se muestra
 en el panel. Las solicitudes viejas sin escuela se agrupan como «Sin escuela».
 """
@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .models import Solicitud
 
-ESTADOS_EXCLUIDOS = (Solicitud.Estado.CANCELADA, Solicitud.Estado.VENCIDA)
+ESTADOS_EXCLUIDOS = (Solicitud.Estado.CANCELADA,)
 
 NOMBRES_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
                'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']

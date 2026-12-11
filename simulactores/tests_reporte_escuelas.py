@@ -61,10 +61,10 @@ class T12ReportePorEscuelaTests(BaseSprint2):
         self.assertEqual(suma, 3)
         self.assertContains(r, 'Sin escuela')
 
-    def test_no_cuenta_canceladas_ni_vencidas(self):
+    def test_no_cuenta_canceladas(self):
         self.sim(self.medicina)
         self.sim(self.medicina, estado='Cancelada')
-        self.sim(self.nutricion, estado='Vencida')
+        self.sim(self.nutricion, estado='Cancelada')
         r = self.ver(esc_periodo='mes', esc_mes='2030-05')
         self.assertEqual(r.context['total_por_escuela'], 1)
 

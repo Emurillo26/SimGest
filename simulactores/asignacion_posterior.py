@@ -46,7 +46,7 @@ def cupos_sin_actor(solicitud):
 def puede_registrar_posterior(solicitud):
     """La simulación ya pasó, no fue cancelada y le falta al menos un actor."""
     return (
-        solicitud.estado != Solicitud.Estado.CANCELADA
+        (solicitud.estado != Solicitud.Estado.CANCELADA or solicitud.cerrada_automaticamente())
         and simulacion_terminada(solicitud)
         and cupos_sin_actor(solicitud) > 0
     )
@@ -104,7 +104,8 @@ def registrar_actor_posterior(solicitud, actor_id, hora_inicio=None, hora_fin=No
     with transaction.atomic():
         solicitud = Solicitud.objects.select_for_update().select_related('cliente').get(pk=solicitud.pk)
 
-        if solicitud.estado == Solicitud.Estado.CANCELADA:
+        # Una solicitud que el sistema cerró solo por su fecha sí admite el registro: la simulación pudo hacerse.
+        if solicitud.estado == Solicitud.Estado.CANCELADA and not solicitud.cerrada_automaticamente():
             raise RegistroPosteriorError('La solicitud está cancelada: no se puede registrar un actor.')
         if not simulacion_terminada(solicitud):
             raise RegistroPosteriorError(
@@ -153,6 +154,8 @@ def registrar_actor_posterior(solicitud, actor_id, hora_inicio=None, hora_fin=No
         )
         if completada:
             solicitud.estado = Solicitud.Estado.COMPLETADA
+            if estado_anterior == Solicitud.Estado.CANCELADA:
+                solicitud.motivo_cancelacion = None
             solicitud.save()
             cambios.append(('estado', estado_anterior, solicitud.estado))
 

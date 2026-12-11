@@ -32,7 +32,7 @@ from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
 from .signals import _resumen as _resumen_solicitud
 from .utils import notificar, registrar_cambios
-from .vencimiento import marcar_vencidas
+from .vencimiento import cerrar_vencidas
 
 # Token firmado para el enlace de confirmación de correo (sin migraciones nuevas)
 _signer = TimestampSigner()
@@ -496,7 +496,7 @@ def bitacora_actividad_view(request):
 
 @modulo_requerido('dashboard_administrador')
 def dashboard_administrador_view(request):
-    marcar_vencidas()
+    cerrar_vencidas()
 
     usuarios = Usuario.objects.all()
     solicitudes = Solicitud.objects.all()
@@ -601,7 +601,7 @@ def solicitudes_admin_view(request):
       desde / hasta -> rango de la fecha del evento
     Siempre ordenadas de la más reciente a la más antigua por fecha de creación.
     """
-    marcar_vencidas()
+    cerrar_vencidas()
 
     solicitudes = (
         Solicitud.objects.select_related('cliente', 'escenario').order_by('-fecha_solicitud')
@@ -922,7 +922,7 @@ def _es_cliente(request):
 # HU 11 - Resumen del dashboard del cliente
 # Las solicitudes "activas" son todas las que no están completadas ni canceladas
 # (incluye Actor Asignado, que está entre Aprobada y Confirmada en el flujo).
-ESTADOS_HISTORIAL = (Solicitud.Estado.COMPLETADA, Solicitud.Estado.CANCELADA, Solicitud.Estado.VENCIDA)
+ESTADOS_HISTORIAL = (Solicitud.Estado.COMPLETADA, Solicitud.Estado.CANCELADA)
 
 # Orden y color (clase "estado-<clase>" / "seg-<clase>") del indicador de estados activos.
 INDICADOR_ACTIVAS = (
@@ -936,7 +936,7 @@ INDICADOR_ACTIVAS = (
 
 @modulo_requerido('dashboard_cliente')
 def dashboard_cliente_view(request):
-    marcar_vencidas()
+    cerrar_vencidas()
 
     todas = Solicitud.objects.filter(cliente=request.user)
     activas = (
@@ -963,15 +963,13 @@ def dashboard_cliente_view(request):
 
     completadas = conteo.get(Solicitud.Estado.COMPLETADA.value, 0)
     canceladas = conteo.get(Solicitud.Estado.CANCELADA.value, 0)
-    vencidas = conteo.get(Solicitud.Estado.VENCIDA.value, 0)
 
     resumen = {
         'total': sum(conteo.values()),
         'activas': sum(item['cantidad'] for item in indicador),
         'completadas': completadas,
         'canceladas': canceladas,
-        'vencidas': vencidas,
-        'historial': completadas + canceladas + vencidas,
+        'historial': completadas + canceladas,
     }
 
     pagina = Paginator(activas, 10).get_page(request.GET.get('pagina'))
@@ -987,7 +985,7 @@ def dashboard_cliente_view(request):
 @modulo_requerido('dashboard_cliente')
 def mis_solicitudes_view(request):
     """HU 17 - Listado completo de las solicitudes del cliente, con filtros."""
-    marcar_vencidas()
+    cerrar_vencidas()
 
     todas = Solicitud.objects.filter(cliente=request.user)
 
@@ -1042,7 +1040,7 @@ def mis_solicitudes_view(request):
 
 @modulo_requerido('dashboard_cliente')
 def historial_solicitudes_view(request):
-    marcar_vencidas()
+    cerrar_vencidas()
 
     solicitudes = (
         Solicitud.objects.filter(cliente=request.user, estado__in=ESTADOS_HISTORIAL)
