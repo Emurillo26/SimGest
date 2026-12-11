@@ -247,6 +247,7 @@ def pagos_admin_view(request):
 
     pagos = Paginator(pagos, 10).get_page(request.GET.get('pagina'))
     return render(request, 'simulactores/pagos_admin.html', {
+        'puede_anular': request.user.rol.nombre == 'Administrador',
         'pagos': pagos,
         'pagina': pagos,
         'actores': Actor.objects.select_related('usuario').order_by('usuario__nombre'),
@@ -390,7 +391,7 @@ def editar_pago_view(request, pago_uuid):
     return render(request, 'simulactores/pago_form.html', {'form': form, 'pago': pago, 'pendiente': None})
 
 
-@modulo_requerido('pagos_actores')
+@modulo_requerido('anular_pagos')
 def anular_pago_view(request, pago_uuid):
     pago = _pago_o_404(pago_uuid)
     error = None

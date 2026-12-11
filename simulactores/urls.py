@@ -35,6 +35,7 @@ from .notificaciones_views import (
     notificaciones_view,
 )
 
+from .contador_views import panel_contador_view
 from .pagos_views import (
     anular_pago_view,
     consulta_pendiente_view,
@@ -426,6 +427,7 @@ urlpatterns = [
     # HU-43 - Pagos a actores (administrador)
     # ------------------------------------------------------------
 
+    path('contador/', panel_contador_view, name='panel_contador'),
     path(
         'pagos/',
         pagos_admin_view,

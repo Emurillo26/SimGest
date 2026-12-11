@@ -101,9 +101,11 @@ MATRIZ_PERMISOS = {
         'bitacora_actividad', 'perfil', 'biblioteca_escenarios',
         'gestion_solicitudes', 'disponibilidad_actores', 'notificaciones',
         'pagos_actores', 'perfil_actores', 'tarifas_modalidad',
+        # Anular un pago es solo del administrador; el contador registra y edita pagos (C-4 / M05).
+        'anular_pagos',
     },
 
-    'Contador': {'perfil', 'pagos_actores', 'notificaciones'},
+    'Contador': {'perfil', 'pagos_actores', 'notificaciones', 'panel_contador'},
     'Actor': {'perfil', 'dashboard_actor', 'disponibilidad_actor', 'notificaciones'},
     'Cliente': {'perfil', 'dashboard_cliente', 'notificaciones'},
 }

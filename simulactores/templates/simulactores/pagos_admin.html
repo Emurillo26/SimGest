@@ -91,7 +91,7 @@
                       {% if pago.estado != 'Anulado' %}
                         <div class="d-inline-flex gap-2">
                           <a href="{% url 'simulactores:editar_pago' pago.uuid %}" class="btn btn-sm btn-ver">Modificar</a>
-                          <a href="{% url 'simulactores:anular_pago' pago.uuid %}" class="btn btn-sm btn-ver">Anular pago</a>
+                          {% if puede_anular %}<a href="{% url 'simulactores:anular_pago' pago.uuid %}" class="btn btn-sm btn-ver">Anular pago</a>{% endif %}
                         </div>
                       {% endif %}
                     </td>

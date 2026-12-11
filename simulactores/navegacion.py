@@ -31,6 +31,12 @@ MENU_LATERAL = [
         'url_name': 'simulactores:consulta_disponibilidad',
     },
     {
+        'modulo': 'panel_contador',
+        'seccion': 'panel_contador',
+        'etiqueta': 'Panel del contador',
+        'url_name': 'simulactores:panel_contador',
+    },
+    {
         'modulo': 'pagos_actores',
         'seccion': 'pagos_actores',
         'etiqueta': 'Pagos a actores',
@@ -129,6 +135,7 @@ VISTA_A_SECCION = {
     'simulactores:historial_actor': 'perfil_actores',
     'simulactores:reasignar_actor': 'gestion_solicitudes',
     'simulactores:registrar_actor_posterior': 'gestion_solicitudes',
+    'simulactores:panel_contador': 'panel_contador',
     'simulactores:pagos_admin': 'pagos_actores',
     'simulactores:registrar_pago': 'pagos_actores',
     'simulactores:consulta_pagos': 'pagos_actores',

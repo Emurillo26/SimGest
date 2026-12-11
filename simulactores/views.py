@@ -158,7 +158,7 @@ def home_view(request):
     if rol == 'Actor':
         return redirect('simulactores:dashboard_actor')
     if rol == 'Contador':
-        return redirect('simulactores:pagos_admin')
+        return redirect('simulactores:panel_contador')
 
     return redirect('simulactores:perfil')
 

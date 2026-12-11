@@ -389,3 +389,45 @@ def anular_pago(pago, *, motivo, confirmado, realizado_por=None, ip_origen=None)
             realizado_por=realizado_por, ip_origen=ip_origen,
         )
     return pago
+
+# --- C-4 / M05: lo que el contador cobra a cada escuela por mes ------------------
+
+SIN_ESCUELA = 'Sin escuela'
+
+
+def cobro_por_escuela(mes, anio):
+    """Horas y monto a cobrar por escuela en un mes, con las simulaciones ya ejecutadas.
+
+    Una fila por escuela: simulaciones realizadas, horas reales y monto. El monto es lo que cuesta cada
+    simulación a la tarifa por hora de su modalidad (horas + hora de preparación, como en el pago a
+    actores) y se suma por cada actor que la realizó. Devuelve (filas, totales).
+    """
+    filas = {}
+    solicitudes_por_escuela = {}
+    for asignacion in asignaciones_ejecutadas_periodo(mes, anio):
+        solicitud = asignacion.solicitud
+        nombre = solicitud.escuela.nombre if solicitud.escuela_id else SIN_ESCUELA
+        fila = filas.setdefault(nombre, {
+            'escuela': nombre, 'simulaciones': 0, 'horas': Decimal('0'), 'monto': Decimal('0.00')})
+        desglose = desglose_asignacion(asignacion)
+        fila['horas'] += desglose['horas']
+        fila['monto'] += desglose['monto']
+        solicitudes_por_escuela.setdefault(nombre, set()).add(solicitud.pk)
+    for nombre, fila in filas.items():
+        fila['simulaciones'] = len(solicitudes_por_escuela[nombre])
+        fila['horas'] = fila['horas'].quantize(Decimal('0.01'))
+    lista = sorted(filas.values(), key=lambda f: (f['escuela'] == SIN_ESCUELA, f['escuela'].lower()))
+    totales = {
+        'simulaciones': sum(len(v) for v in solicitudes_por_escuela.values()),
+        'horas': sum((f['horas'] for f in lista), Decimal('0.00')),
+        'monto': sum((f['monto'] for f in lista), Decimal('0.00')),
+    }
+    return lista, totales
+
+
+def resumen_pagos_del_mes(mes, anio):
+    """Pagos registrados en el período, sin contar los anulados, y cuántos están pendientes."""
+    pagos = Pago.objects.filter(periodo_mes=mes, periodo_anio=anio).exclude(estado=Pago.Estado.ANULADO)
+    pagado = sum((p.monto_total for p in pagos if p.estado == Pago.Estado.PAGADO), Decimal('0.00'))
+    pendiente = sum((p.monto_total for p in pagos if p.estado == Pago.Estado.PENDIENTE), Decimal('0.00'))
+    return {'pagado': pagado, 'pendiente': pendiente, 'cantidad': pagos.count()}
