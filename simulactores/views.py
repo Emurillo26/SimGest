@@ -314,15 +314,59 @@ def crear_usuario_view(request):
                 [('rol', None, usuario.rol.nombre), ('estado', None, usuario.estado)],
                 realizado_por=request.user, ip_origen=_ip_del_request(request),
             )
-            messages.success(
-                request,
-                f'Cuenta creada para {usuario.nombre} con rol {usuario.rol.nombre}. '
-                'Compártele la contraseña temporal para que pueda ingresar.',
-            )
+            _asegurar_perfil_actor(usuario)
+            if _enviar_datos_de_acceso(request, usuario, form.cleaned_data['password']):
+                messages.success(
+                    request,
+                    f'Cuenta creada para {usuario.nombre} con rol {usuario.rol.nombre}. '
+                    f'Se enviaron los datos de acceso a {usuario.email}.',
+                )
+            else:
+                messages.warning(
+                    request,
+                    f'Cuenta creada para {usuario.nombre} con rol {usuario.rol.nombre}, pero no se pudo '
+                    'enviar el correo. Compártele la contraseña temporal para que pueda ingresar.',
+                )
             return redirect('simulactores:listado_usuarios')
     else:
         form = UsuarioAdminForm()
     return render(request, 'simulactores/usuario_form.html', {'form': form})
+
+
+def _asegurar_perfil_actor(usuario):
+    """Un usuario con rol Actor siempre debe tener su perfil de actor (si no, no puede entrar a su panel)."""
+    if usuario.rol.nombre != 'Actor':
+        return False
+    _, creado = Actor.objects.get_or_create(usuario=usuario, defaults={'estado': Actor.EstadoActor.ACTIVO})
+    return creado
+
+
+def _enviar_datos_de_acceso(request, usuario, contrasena):
+    """Correo con los datos de acceso de una cuenta creada por el administrador.
+
+    Devuelve True si se envió. Si falla, la cuenta queda creada y se deja constancia en la bitácora.
+    """
+    enlace = request.build_absolute_uri(reverse('simulactores:login'))
+    try:
+        send_mail(
+            'Tus datos de acceso a Simulactores',
+            f'Hola {usuario.nombre},\n\n'
+            f'El administrador creó tu cuenta con el rol {usuario.rol.nombre}.\n\n'
+            f'Correo: {usuario.email}\n'
+            f'Contraseña temporal: {contrasena}\n\n'
+            f'Ingresa aquí: {enlace}\n\n'
+            'Por seguridad, cambia la contraseña después de ingresar.',
+            settings.DEFAULT_FROM_EMAIL,
+            [usuario.email],
+            fail_silently=False,
+        )
+        return True
+    except Exception:
+        registrar_cambios(
+            usuario, 'Fallo de envío de correo', [('correo', None, usuario.email)],
+            resultado='Fallido', realizado_por=request.user, ip_origen=_ip_del_request(request),
+        )
+        return False
 
 
 @modulo_requerido('actualizar_rol')
@@ -341,12 +385,15 @@ def actualizar_rol(request, usuario_uuid):
         usuario.rol = rol
         usuario.estado = nuevo_estado
         usuario.save()
+        perfil_creado = _asegurar_perfil_actor(usuario)
 
         cambios = []
         if rol_anterior != rol.nombre:
             cambios.append(('rol', rol_anterior, rol.nombre))
         if estado_anterior != nuevo_estado:
             cambios.append(('estado', estado_anterior, nuevo_estado))
+        if perfil_creado:
+            cambios.append(('perfil_actor', None, 'Creado'))
 
         registrar_cambios(
             usuario, 'Edición por administrador', cambios,
