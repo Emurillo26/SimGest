@@ -178,6 +178,11 @@ def participacion_modificable(asignacion):
     )
 
 
+def puede_responder(asignacion):
+    """El actor responde solo si la asignación sigue vigente y no tiene un cambio pendiente de revisión."""
+    return participacion_modificable(asignacion) and not asignacion.cambio_solicitado
+
+
 def _asignacion_del_actor(request, solicitud_uuid, estados=None):
     consulta = Asignacion.objects.filter(
         solicitud__uuid=solicitud_uuid,
@@ -194,7 +199,7 @@ def _pantalla_detalle(request, asignacion, **extra):
         'asignacion': asignacion,
         'solicitud': solicitud,
         'escenario': solicitud.escenario,
-        'puede_responder': participacion_modificable(asignacion),
+        'puede_responder': puede_responder(asignacion),
     }
     contexto.update(extra)
     return render(request, 'simulactores/detalle_simulacion_actor.html', contexto)
@@ -259,6 +264,9 @@ def confirmar_participacion_view(request, solicitud_uuid):
         )
         if not participacion_modificable(asignacion):
             return _bloqueada(request, asignacion)
+        if asignacion.cambio_solicitado:
+            messages.info(request, 'Tienes una solicitud de cambio pendiente: espera la respuesta del administrador.')
+            return destino
 
         if asignacion.estado == Asignacion.Estado.CONFIRMADA:
             messages.info(request, 'Ya habías confirmado tu participación en esta simulación.')
@@ -285,7 +293,11 @@ def confirmar_participacion_view(request, solicitud_uuid):
 @modulo_requerido('dashboard_actor')
 @require_POST
 def rechazar_participacion_view(request, solicitud_uuid):
-    """HU-29 escenario 2: el actor rechaza indicando un motivo."""
+    """C-2 / R04: el actor pide dejar la simulación indicando un motivo obligatorio.
+
+    No cambia nada por sí solo: la asignación y la solicitud siguen igual hasta que el
+    administrador aprueba la solicitud de cambio (ver `aprobar_cambio_actor_view`).
+    """
     asignacion = _asignacion_del_actor(request, solicitud_uuid)
     if asignacion is None:
         return render(request, 'simulactores/simulacion_no_autorizada.html', status=403)
@@ -309,40 +321,36 @@ def rechazar_participacion_view(request, solicitud_uuid):
         )
         if not participacion_modificable(asignacion):
             return _bloqueada(request, asignacion)
+        if asignacion.cambio_solicitado:
+            messages.info(request, 'Ya enviaste una solicitud de cambio para esta simulación. El administrador la está revisando.')
+            return redirect('simulactores:detalle_simulacion_actor', solicitud_uuid=solicitud_uuid)
 
-        estado_anterior = asignacion.estado
-        asignacion.estado = Asignacion.Estado.RECHAZADA
-        asignacion.motivo_rechazo = motivo
-        asignacion.save(update_fields=['estado', 'motivo_rechazo'])
+        asignacion.cambio_solicitado = True
+        asignacion.motivo_cambio = motivo
+        asignacion.fecha_cambio_solicitado = timezone.now()
+        asignacion.respuesta_cambio = None
+        asignacion.save(update_fields=[
+            'cambio_solicitado', 'motivo_cambio', 'fecha_cambio_solicitado', 'respuesta_cambio'])
 
-        cambios = [
-            ('estado_asignacion', estado_anterior, Asignacion.Estado.RECHAZADA),
-            ('motivo_rechazo', None, motivo),
-        ]
-
-        # Con el cupo libre la solicitud vuelve a «Aprobada» para que el administrador
-        # pueda asignar un reemplazo (asignar solo se permite desde Aprobada).
         solicitud = asignacion.solicitud
-        if solicitud.estado in (Solicitud.Estado.ACTOR_ASIGNADO, Solicitud.Estado.CONFIRMADA):
-            cambios.append(('estado_solicitud', solicitud.estado, Solicitud.Estado.APROBADA))
-            solicitud.estado = Solicitud.Estado.APROBADA
-            solicitud.save()
-
         registrar_cambios(
-            request.user, 'Respuesta a asignación', cambios, ip_origen=_ip(request))
+            request.user, 'Solicitud de cambio de actor',
+            [('cambio_solicitado', None, 'Sí'), ('motivo_cambio', None, motivo)],
+            ip_origen=_ip(request))
 
     cabecera = (
-        f'{request.user.nombre} rechazó la simulación {_resumen_simulacion(solicitud)}. '
-        'Hay que gestionar un reemplazo. Motivo: '
+        f'{request.user.nombre} pidió dejar la simulación {_resumen_simulacion(solicitud)}. '
+        'Revisa la solicitud de cambio. Motivo: '
     )
     notificar_administradores(
         _recortar(cabecera + motivo),
-        asunto='Actor rechazó una simulación: se necesita reemplazo',
+        asunto='Un actor pidió un cambio en una simulación',
         enlace=reverse('simulactores:solicitud_admin_detalle', args=[solicitud.uuid]),
     )
     messages.success(
-        request, 'Registramos tu rechazo y avisamos al administrador para que gestione un reemplazo.')
-    return redirect('simulactores:dashboard_actor')
+        request,
+        'Enviamos tu solicitud de cambio al administrador. Sigues asignado a la simulación hasta que la apruebe.')
+    return redirect('simulactores:detalle_simulacion_actor', solicitud_uuid=solicitud_uuid)
 
 
 # ----------------------------------------------------------------------

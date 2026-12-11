@@ -17,7 +17,7 @@ from .disponibilidad_views import (
     mi_disponibilidad_view,
 )
 
-from .asignacion_views import asignar_actor_view, reasignar_actor_view
+from .asignacion_views import asignar_actor_view, reasignar_actor_view, resolver_cambio_actor_view
 from .asignacion_posterior_views import registrar_actor_posterior_view
 from .historial_actor_views import historial_actor_view
 from .perfil_actor_views import actores_admin_view, editar_perfil_actor_view
@@ -359,6 +359,12 @@ urlpatterns = [
         'gestion-solicitudes/<uuid:solicitud_uuid>/asignar-actor/',
         asignar_actor_view,
         name='asignar_actor'
+    ),
+
+    path(
+        'gestion-solicitudes/<uuid:solicitud_uuid>/cambio-actor/<uuid:asignacion_uuid>/',
+        resolver_cambio_actor_view,
+        name='resolver_cambio_actor'
     ),
 
     path(

@@ -36,6 +36,11 @@
       <section class="caja caja-banda" id="mi-participacion">
         <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>Mi participación</h2>
 
+        {% if asignacion.cambio_solicitado %}
+          <div class="alert alert-warning mb-3" id="cambio-pendiente">Enviaste una <strong>solicitud de cambio</strong> y está pendiente de revisión. <strong>Sigues asignado</strong> a esta simulación hasta que el administrador la apruebe.<br><small>Tu motivo: {{ asignacion.motivo_cambio }}</small></div>
+        {% elif asignacion.respuesta_cambio %}
+          <div class="alert alert-info mb-3">El administrador no aprobó tu solicitud de cambio. Respuesta: {{ asignacion.respuesta_cambio }}</div>
+        {% endif %}
         {% if asignacion.estado == 'Pendiente' %}
           <p class="mb-3">Esta simulación está <strong>pendiente de tu confirmación</strong>. Avísale al administrador si puedes asistir.</p>
         {% elif asignacion.estado == 'Confirmada' %}
@@ -53,16 +58,17 @@
               </form>
             {% endif %}
             <details class="rechazo" {% if abrir_rechazo %}open{% endif %}>
-              <summary class="btn-contorno-vino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> {% if asignacion.estado == 'Confirmada' %}Ya no puedo asistir{% else %}Rechazar{% endif %}</summary>
+              <summary class="btn-contorno-vino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> {% if asignacion.estado == 'Confirmada' %}Ya no puedo asistir{% else %}Pedir un cambio{% endif %}</summary>
               <form method="post" action="{% url 'simulactores:rechazar_participacion' solicitud.uuid %}" class="mt-3">
                 {% csrf_token %}
                 <label class="form-label" for="motivo">Motivo (obligatorio)</label>
-                <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="500" placeholder="Cuéntale al administrador por qué no puedes asistir">{{ motivo_previo }}</textarea>
+                <textarea id="motivo" name="motivo" class="form-control" rows="3" maxlength="500" placeholder="Cuéntale al administrador por qué no puedes asistir. Seguirás asignado hasta que él lo apruebe.">{{ motivo_previo }}</textarea>
                 {% if error_motivo %}<div class="campo-error">{{ error_motivo }}</div>{% endif %}
-                <button type="submit" class="btn btn-granate btn-pildora mt-2">Enviar rechazo</button>
+                <button type="submit" class="btn btn-granate btn-pildora mt-2">Enviar solicitud de cambio</button>
               </form>
             </details>
           </div>
+        {% elif asignacion.cambio_solicitado %}
         {% elif asignacion.estado != 'Ejecutada' %}
           <div class="alert alert-info mb-0">Esta simulación ya fue ejecutada o cancelada, por lo que ya no es posible modificar tu participación.</div>
         {% endif %}

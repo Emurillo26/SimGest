@@ -1,7 +1,7 @@
 """Vistas para asignar y reasignar actores (HU-44 y HU-45)."""
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import asignacion_service as servicio
 from .asignacion_service import AsignacionError
@@ -19,6 +19,30 @@ def _ip(request):
 
 def _volver(solicitud):
     return redirect('simulactores:solicitud_admin_detalle', solicitud_uuid=solicitud.uuid)
+
+
+@modulo_requerido('gestion_solicitudes')
+@require_POST
+def resolver_cambio_actor_view(request, solicitud_uuid, asignacion_uuid):
+    """C-2 / R04: aprueba o deniega la solicitud de cambio que envió un actor."""
+    solicitud = get_object_or_404(Solicitud.objects.select_related('cliente'), uuid=solicitud_uuid)
+    aprobar = request.POST.get('decision') == 'aprobar'
+    if request.POST.get('decision') not in ('aprobar', 'denegar'):
+        messages.error(request, 'Elige si apruebas o denegas la solicitud de cambio.')
+        return _volver(solicitud)
+    try:
+        servicio.resolver_cambio(
+            solicitud, asignacion_uuid, aprobar, respuesta=request.POST.get('respuesta', ''),
+            realizado_por=request.user, ip_origen=_ip(request),
+        )
+    except AsignacionError as error:
+        messages.error(request, str(error))
+        return _volver(solicitud)
+    if aprobar:
+        messages.success(request, 'Aprobaste el cambio. La simulación quedó sin ese actor: asigna un reemplazo.')
+        return redirect('simulactores:asignar_actor', solicitud_uuid=solicitud.uuid)
+    messages.success(request, 'Denegaste el cambio. El actor sigue asignado y le avisamos.')
+    return _volver(solicitud)
 
 
 @modulo_requerido('gestion_solicitudes')

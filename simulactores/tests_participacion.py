@@ -83,89 +83,200 @@ class HU29ConfirmacionTests(BaseParticipacion):
     def test_el_detalle_muestra_los_botones_cuando_esta_pendiente(self):
         r = self.client.get(self.url('detalle_simulacion_actor'))
         self.assertContains(r, 'Confirmar participación')
-        self.assertContains(r, 'Rechazar')
+        self.assertContains(r, 'Pedir un cambio')
 
 
 class HU29RechazoTests(BaseParticipacion):
+    """C-2 / R04: el actor pide un cambio con motivo obligatorio; el administrador decide."""
 
-    def test_rechazo_con_motivo_registra_estado_y_motivo(self):
-        r = self.client.post(self.url('rechazar_participacion'), {'motivo': 'Tengo examen ese día'})
-        self.assertRedirects(r, reverse('simulactores:dashboard_actor'))
+    def pedir(self, motivo='Tengo examen ese día'):
+        return self.client.post(self.url('rechazar_participacion'), {'motivo': motivo})
+
+    def resolver(self, decision, respuesta=''):
+        self.client.force_login(self.admin)
+        r = self.client.post(
+            reverse('simulactores:resolver_cambio_actor', args=[self.solicitud.uuid, self.asignacion.uuid]),
+            {'decision': decision, 'respuesta': respuesta})
         self.recargar()
-        self.assertEqual(self.asignacion.estado, 'Rechazada')
-        self.assertEqual(self.asignacion.motivo_rechazo, 'Tengo examen ese día')
+        return r
 
-    def test_rechazo_notifica_al_administrador_con_el_motivo(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Tengo examen ese día'})
+    def test_la_solicitud_de_cambio_no_cambia_ningun_estado(self):
+        r = self.pedir()
+        self.assertRedirects(r, reverse('simulactores:detalle_simulacion_actor', args=[self.solicitud.uuid]))
+        self.recargar()
+        self.assertEqual(self.asignacion.estado, 'Pendiente')
+        self.assertTrue(self.asignacion.cambio_solicitado)
+        self.assertEqual(self.asignacion.motivo_cambio, 'Tengo examen ese día')
+        self.assertIsNone(self.asignacion.motivo_rechazo)
+        self.assertEqual(self.solicitud.estado, 'Actor Asignado')
+
+    def test_notifica_al_administrador_con_el_motivo(self):
+        self.pedir()
         aviso = Notificacion.objects.get(usuario=self.admin)
-        self.assertIn('rechazó', aviso.mensaje)
-        self.assertIn('reemplazo', aviso.mensaje)
+        self.assertIn('pidió dejar', aviso.mensaje)
         self.assertIn('Tengo examen ese día', aviso.mensaje)
 
-    def test_rechazo_sin_motivo_no_se_registra(self):
+    def test_sin_motivo_no_se_registra(self):
         for motivo in ['', '   ']:
             r = self.client.post(self.url('rechazar_participacion'), {'motivo': motivo})
             self.assertEqual(r.status_code, 200)
             self.assertContains(r, 'Indica el motivo')
         self.recargar()
-        self.assertEqual(self.asignacion.estado, 'Pendiente')
+        self.assertFalse(self.asignacion.cambio_solicitado)
         self.assertFalse(Notificacion.objects.filter(usuario=self.admin).exists())
 
     def test_motivo_demasiado_largo_se_rechaza(self):
         r = self.client.post(self.url('rechazar_participacion'), {'motivo': 'x' * 501})
         self.assertContains(r, 'no puede superar')
         self.recargar()
-        self.assertEqual(self.asignacion.estado, 'Pendiente')
+        self.assertFalse(self.asignacion.cambio_solicitado)
 
     def test_motivo_largo_no_rompe_la_notificacion(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'y' * 500})
+        self.pedir('y' * 500)
         aviso = Notificacion.objects.get(usuario=self.admin)
         self.assertLessEqual(len(aviso.mensaje), 255)
 
-    def test_el_motivo_aparece_para_el_administrador_en_la_solicitud(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Viaje familiar'})
+    def test_no_se_puede_pedir_dos_veces(self):
+        self.pedir()
+        Notificacion.objects.all().delete()
+        r = self.client.post(self.url('rechazar_participacion'), {'motivo': 'Otra vez'}, follow=True)
+        self.assertContains(r, 'Ya enviaste una solicitud de cambio')
+        self.assertFalse(Notificacion.objects.filter(usuario=self.admin).exists())
+
+    def test_con_el_cambio_pendiente_el_actor_no_puede_confirmar(self):
+        self.pedir()
+        r = self.client.post(self.url('confirmar_participacion'), follow=True)
+        self.assertContains(r, 'solicitud de cambio pendiente')
+        self.recargar()
+        self.assertEqual(self.asignacion.estado, 'Pendiente')
+
+    def test_el_actor_ve_que_sigue_asignado_y_esta_pendiente(self):
+        self.pedir()
+        r = self.client.get(self.url('detalle_simulacion_actor'))
+        self.assertContains(r, 'Sigues asignado')
+        self.assertNotContains(r, 'Enviar solicitud de cambio')
+
+    def test_la_solicitud_de_cambio_aparece_para_el_administrador(self):
+        self.pedir('Viaje familiar')
         self.client.force_login(self.admin)
         r = self.client.get(self.url('solicitud_admin_detalle'))
         self.assertContains(r, 'Viaje familiar')
+        self.assertContains(r, 'Aprobar cambio')
+        self.assertContains(r, 'Denegar')
+        lista = self.client.get(reverse('simulactores:solicitudes_admin'))
+        self.assertContains(lista, 'pidió cambio')
 
-    def test_tras_el_rechazo_el_administrador_puede_asignar_reemplazo(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'No puedo'})
-        self.client.force_login(self.admin)
+    def test_al_aprobar_la_asignacion_queda_rechazada_y_la_solicitud_vuelve_a_aprobada(self):
+        self.pedir('No puedo')
+        r = self.resolver('aprobar')
+        self.assertRedirects(r, reverse('simulactores:asignar_actor', args=[self.solicitud.uuid]),
+                             fetch_redirect_response=False)
+        self.assertEqual(self.asignacion.estado, 'Rechazada')
+        self.assertEqual(self.asignacion.motivo_rechazo, 'No puedo')
+        self.assertFalse(self.asignacion.cambio_solicitado)
+        self.assertEqual(self.solicitud.estado, 'Aprobada')
+
+    def test_al_aprobar_se_puede_asignar_un_reemplazo(self):
+        self.pedir('No puedo')
+        self.resolver('aprobar')
         r = self.client.get(self.url('asignar_actor'))
         self.assertEqual(r.status_code, 200)
-        self.assertNotContains(r, 'ya tiene todos los actores')
 
-    def test_si_la_solicitud_estaba_confirmada_vuelve_a_aprobada(self):
+    def test_al_aprobar_se_avisa_al_actor(self):
+        self.pedir()
+        self.resolver('aprobar')
+        self.assertTrue(Notificacion.objects.filter(usuario=self.actor.usuario, mensaje__contains='aprobó tu solicitud').exists())
+
+    def test_confirmada_tambien_vuelve_a_aprobada_al_aprobar(self):
         self.solicitud.estado = 'Confirmada'
         self.solicitud.save()
         self.asignacion.estado = 'Confirmada'
         self.asignacion.save()
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
-        self.recargar()
+        self.pedir('Imprevisto')
+        self.resolver('aprobar')
         self.assertEqual(self.asignacion.estado, 'Rechazada')
         self.assertEqual(self.solicitud.estado, 'Aprobada')
 
-    def test_si_la_solicitud_estaba_en_actor_asignado_tambien_vuelve_a_aprobada(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
-        self.recargar()
-        self.assertEqual(self.solicitud.estado, 'Aprobada')
-
-    def test_con_dos_actores_el_rechazo_de_uno_deja_la_solicitud_aprobada_con_un_cupo(self):
+    def test_con_dos_actores_aprobar_el_cambio_de_uno_deja_un_cupo(self):
         from . import asignacion_service as servicio
         self.solicitud.cantidad_interpretes = 2
         self.solicitud.save()
         otro = self.crear_actor('otro.part@simgest.com', 'Otro Part')
         Asignacion.objects.create(solicitud=self.solicitud, actor=otro, estado='Confirmada')
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
-        self.recargar()
+        self.pedir('Imprevisto')
+        self.resolver('aprobar')
         self.assertEqual(self.solicitud.estado, 'Aprobada')
         self.assertEqual(servicio.cupos_libres(self.solicitud), 1)
 
-    def test_rechazo_queda_en_bitacora(self):
-        self.client.post(self.url('rechazar_participacion'), {'motivo': 'Imprevisto'})
-        campos = set(Bitacora.objects.filter(accion='Respuesta a asignación')
+    def test_al_denegar_el_actor_sigue_asignado_y_la_solicitud_no_cambia(self):
+        self.pedir()
+        r = self.resolver('denegar', 'Tu presencia es indispensable')
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.asignacion.estado, 'Pendiente')
+        self.assertFalse(self.asignacion.cambio_solicitado)
+        self.assertEqual(self.asignacion.respuesta_cambio, 'Tu presencia es indispensable')
+        self.assertEqual(self.solicitud.estado, 'Actor Asignado')
+        aviso = Notificacion.objects.get(usuario=self.actor.usuario, mensaje__contains='no aprobó')
+        self.assertIn('Tu presencia es indispensable', aviso.mensaje)
+
+    def test_tras_denegar_el_actor_ve_la_respuesta_y_puede_confirmar(self):
+        self.pedir()
+        self.resolver('denegar', 'Necesitamos que asistas')
+        self.client.force_login(self.actor.usuario)
+        r = self.client.get(self.url('detalle_simulacion_actor'))
+        self.assertContains(r, 'Necesitamos que asistas')
+        self.assertContains(r, 'Confirmar participación')
+
+    def test_resolver_dos_veces_no_hace_nada_la_segunda(self):
+        self.pedir()
+        self.resolver('aprobar')
+        r = self.client.post(
+            reverse('simulactores:resolver_cambio_actor', args=[self.solicitud.uuid, self.asignacion.uuid]),
+            {'decision': 'denegar'}, follow=True)
+        self.assertContains(r, 'ya no está pendiente')
+
+    def test_sin_solicitud_de_cambio_no_se_puede_resolver(self):
+        self.client.force_login(self.admin)
+        r = self.client.post(
+            reverse('simulactores:resolver_cambio_actor', args=[self.solicitud.uuid, self.asignacion.uuid]),
+            {'decision': 'aprobar'}, follow=True)
+        self.assertContains(r, 'ya no está pendiente')
+        self.recargar()
+        self.assertEqual(self.asignacion.estado, 'Pendiente')
+
+    def test_solo_el_administrador_resuelve(self):
+        self.pedir()
+        url = reverse('simulactores:resolver_cambio_actor', args=[self.solicitud.uuid, self.asignacion.uuid])
+        r = self.client.post(url, {'decision': 'aprobar'})  # sesión del actor
+        self.assertNotEqual(r.status_code, 200)
+        self.recargar()
+        self.assertTrue(self.asignacion.cambio_solicitado)
+        self.assertEqual(self.asignacion.estado, 'Pendiente')
+
+    def test_decision_invalida_no_cambia_nada(self):
+        self.pedir()
+        self.resolver('quizas')
+        self.assertTrue(self.asignacion.cambio_solicitado)
+
+    def test_reasignar_directamente_deja_resuelto_el_cambio_pendiente(self):
+        from . import asignacion_service as servicio
+        self.pedir()
+        otro = self.crear_actor('otro2.part@simgest.com', 'Otro Dos')
+        servicio.reasignar_actor(
+            self.solicitud, self.asignacion.uuid, otro.uuid,
+            excepcion_manual=True, motivo_excepcion='Cubre al titular')
+        self.recargar()
+        self.assertEqual(self.asignacion.estado, 'Cancelada')
+        self.assertFalse(self.asignacion.cambio_solicitado)
+        self.assertEqual(servicio.cambios_pendientes(self.solicitud).count(), 0)
+
+    def test_queda_en_bitacora(self):
+        self.pedir('Imprevisto')
+        campos = set(Bitacora.objects.filter(accion='Solicitud de cambio de actor')
                      .values_list('campo_modificado', flat=True))
-        self.assertEqual(campos, {'estado_asignacion', 'motivo_rechazo', 'estado_solicitud'})
+        self.assertEqual(campos, {'cambio_solicitado', 'motivo_cambio'})
+        self.resolver('aprobar')
+        self.assertTrue(Bitacora.objects.filter(accion='Cambio de actor aprobado').exists())
 
 
 class HU29CambioNoPermitidoTests(BaseParticipacion):

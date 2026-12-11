@@ -486,6 +486,12 @@ class Asignacion(models.Model):
     actor = models.ForeignKey(Actor, on_delete=models.PROTECT, db_column='id_actor', related_name='asignaciones')
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
     motivo_rechazo = models.TextField(null=True, blank=True)
+    # C-2 / R04: el actor no rechaza por su cuenta; pide un cambio con motivo y el administrador
+    # lo aprueba (la asignación pasa a Rechazada) o lo deniega (el actor sigue asignado).
+    cambio_solicitado = models.BooleanField(default=False)
+    motivo_cambio = models.TextField(null=True, blank=True)
+    fecha_cambio_solicitado = models.DateTimeField(null=True, blank=True)
+    respuesta_cambio = models.TextField(null=True, blank=True)
     hora_inicio_real = models.TimeField(null=True, blank=True)
     hora_fin_real = models.TimeField(null=True, blank=True)
     tarifa_aplicada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

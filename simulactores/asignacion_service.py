@@ -265,6 +265,7 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
         motivo = _motivo_excepcion(motivo_excepcion) if es_excepcion else None
 
         anterior.estado = Asignacion.Estado.CANCELADA
+        anterior.cambio_solicitado = False  # si había un cambio pendiente, ya quedó resuelto con el reemplazo
         anterior.save()
         asignacion = Asignacion.objects.create(
             solicitud=solicitud, actor=nuevo,
@@ -295,6 +296,82 @@ def reasignar_actor(solicitud, asignacion_id, actor_id, realizado_por=None, ip_o
         asunto='Cambio de actor en tu simulación',
         enlace=reverse('simulactores:detalle_solicitud', args=[solicitud.uuid]),
     )
+    return asignacion
+
+
+def cambios_pendientes(solicitud):
+    """Asignaciones vigentes cuyo actor pidió dejar la simulación y esperan respuesta del administrador."""
+    return solicitud.asignaciones.filter(
+        estado__in=ESTADOS_VIGENTES, cambio_solicitado=True
+    ).select_related('actor__usuario').order_by('fecha_cambio_solicitado')
+
+
+def resolver_cambio(solicitud, asignacion_id, aprobar, respuesta='', realizado_por=None, ip_origen=None):
+    """C-2 / R04: el administrador aprueba o deniega la solicitud de cambio de un actor.
+
+    - Aprueba: la asignación pasa a «Rechazada» (con el motivo del actor) y, si la solicitud estaba en
+      «Actor Asignado» o «Confirmada», vuelve a «Aprobada» para poder asignar un reemplazo.
+    - Deniega: el actor sigue asignado, no cambia nada más y se le avisa que debe asistir.
+    Devuelve la asignación.
+    """
+    respuesta = (respuesta or '').strip()
+    if len(respuesta) > 500:
+        raise AsignacionError('La respuesta no puede superar los 500 caracteres.')
+    with transaction.atomic():
+        solicitud = Solicitud.objects.select_for_update().select_related('cliente').get(pk=solicitud.pk)
+        try:
+            asignacion = solicitud.asignaciones.select_for_update().filter(
+                uuid=asignacion_id, estado__in=ESTADOS_VIGENTES, cambio_solicitado=True
+            ).select_related('actor__usuario').first()
+        except (ValueError, TypeError, ValidationError):
+            asignacion = None
+        if not asignacion:
+            raise AsignacionError('Esa solicitud de cambio ya no está pendiente.')
+        if solicitud.estado in (Solicitud.Estado.CANCELADA, Solicitud.Estado.COMPLETADA):
+            raise AsignacionError(f'La solicitud está en estado «{solicitud.estado}»: ya no admite cambios.')
+
+        nombre = _nombre(asignacion.actor)
+        asignacion.cambio_solicitado = False
+        asignacion.respuesta_cambio = respuesta or None
+        if aprobar:
+            asignacion.estado = Asignacion.Estado.RECHAZADA
+            asignacion.motivo_rechazo = asignacion.motivo_cambio
+            asignacion.save()
+            cambios = [
+                ('cambio_actor', 'Solicitado', 'Aprobado'),
+                ('estado_asignacion', 'Vigente', Asignacion.Estado.RECHAZADA),
+            ]
+            if solicitud.estado in (Solicitud.Estado.ACTOR_ASIGNADO, Solicitud.Estado.CONFIRMADA):
+                cambios.append(('estado_solicitud', solicitud.estado, Solicitud.Estado.APROBADA))
+                solicitud.estado = Solicitud.Estado.APROBADA
+                solicitud.save()
+            accion = 'Cambio de actor aprobado'
+        else:
+            asignacion.save()
+            cambios = [('cambio_actor', 'Solicitado', 'Denegado')]
+            accion = 'Cambio de actor denegado'
+        if respuesta:
+            cambios.append(('respuesta_cambio', None, respuesta))
+        registrar_cambios(
+            solicitud.cliente, accion, cambios, realizado_por=realizado_por, ip_origen=ip_origen,
+        )
+
+    fecha = f'{solicitud.numero_solicitud} del {solicitud.fecha_evento:%d/%m/%Y}'
+    if aprobar:
+        notificar(
+            asignacion.actor.usuario,
+            f'El administrador aprobó tu solicitud de cambio: ya no estás asignado a la simulación {fecha}.',
+            asunto='Tu cambio fue aprobado',
+            enlace=reverse('simulactores:dashboard_actor'),
+        )
+    else:
+        notificar(
+            asignacion.actor.usuario,
+            f'El administrador no aprobó tu solicitud de cambio: sigues asignado a la simulación {fecha}.'
+            + (f' Respuesta: {respuesta}' if respuesta else ''),
+            asunto='Tu cambio no fue aprobado',
+            enlace=reverse('simulactores:detalle_simulacion_actor', args=[solicitud.uuid]),
+        )
     return asignacion
 
 

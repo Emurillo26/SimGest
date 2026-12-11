@@ -763,6 +763,8 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
             and asignacion_service.cupos_libres(solicitud) > 0
         ),
         'hay_rechazos': bool(asignacion_service.rechazos(solicitud)),
+        # C-2 / R04: actores que pidieron dejar la simulación y esperan respuesta
+        'cambios_pendientes': list(asignacion_service.cambios_pendientes(solicitud)),
         'puede_reasignar_actor': (
             solicitud.estado in asignacion_service.ESTADOS_PARA_REASIGNAR
             and asignacion_service.asignaciones_vigentes(solicitud).exists()
