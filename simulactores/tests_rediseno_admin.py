@@ -43,9 +43,9 @@ class PantallasAdministracionTests(BaseSprint2):
     def test_detalle_de_solicitud_muestra_resumen_y_actor(self):
         s = self.crear_solicitud(estado='Aprobada', escenario=self.escenario)
         r = self.client.get(reverse('simulactores:solicitud_admin_detalle', args=[s.uuid]))
-        self.assertContains(r, 'Detalle de solicitud')
-        self.assertContains(r, 'Información de la solicitud')
-        self.assertContains(r, 'Actor asignado')
+        self.assertContains(r, 'Datos de la solicitud')
+        self.assertContains(r, 'Actores asignados (0 de 1)')
+        self.assertContains(r, 'Siguiente paso')
 
     def test_detalle_del_escenario_tiene_informacion_general_y_guion(self):
         r = self.client.get(reverse('simulactores:detalle_escenario', args=[self.escenario.uuid]))

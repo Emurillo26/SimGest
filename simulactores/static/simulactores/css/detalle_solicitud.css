@@ -1,0 +1,62 @@
+/* R05: detalle de solicitud del administrador según la pantalla de referencia de la profesora. */
+
+/* Barra de etapas */
+.sd-etapas { padding: 18px 20px; }
+.sd-etapas ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.sd-etapa { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-etapa-barra { display: block; height: 7px; border-radius: 999px; background: #e6ecf1; margin-bottom: 8px; }
+.sd-etapa strong { font-size: .86rem; color: var(--gris-azul); }
+.sd-etapa small { font-size: .76rem; color: var(--gris-azul); overflow-wrap: anywhere; }
+.sd-etapa-hecha .sd-etapa-barra { background: var(--vino); }
+.sd-etapa-hecha strong { color: var(--tinta); }
+.sd-etapa-actual .sd-etapa-barra { background: var(--celeste-claro, #c6dae8); box-shadow: inset 0 0 0 2px var(--vino); }
+.sd-etapa-actual strong { color: var(--vino-oscuro); }
+.sd-etapa-cancelada .sd-etapa-barra { background: #e4e0e1; }
+.sd-etapas-nota { margin: 12px 0 0; color: #8f1d17; font-weight: 600; font-size: .9rem; }
+
+/* Dos columnas: contenido y «Siguiente paso» */
+.sd-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.sd-principal { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.sd-lateral { position: sticky; top: 20px; }
+
+/* Datos de la solicitud */
+.sd-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
+.sd-datos dt { font-size: .78rem; font-weight: 500; color: var(--gris-azul); }
+.sd-datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sd-datos-ancho { grid-column: 1 / -1; }
+.sd-respuesta-destacada { color: #9a3412; }
+
+/* Panel «Siguiente paso» */
+.sd-siguiente { display: flex; flex-direction: column; gap: 12px; }
+.sd-siguiente h2 { font-size: 1.05rem; margin: 0; }
+.sd-siguiente-texto { margin: 0; font-size: .9rem; }
+.sd-siguiente-aviso { padding: 12px 14px; border: 1px solid #f3d3a8; border-radius: 12px; background: #fff6ea; color: #4a2a0a; }
+.sd-boton-bloqueado, .sd-boton-bloqueado:disabled { background: #ddd5d7; border-color: #ddd5d7; color: #6b5b5f; opacity: 1; }
+.sd-cancelar summary { list-style: none; cursor: pointer; text-align: center; color: var(--vino); font-weight: 600; text-decoration: underline; }
+.sd-cancelar summary::-webkit-details-marker { display: none; }
+.sd-cancelar[open] summary { margin-bottom: 10px; }
+
+/* Cambios de estado especiales, plegados */
+.sd-otros-estados > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.sd-otros-estados > summary::-webkit-details-marker { display: none; }
+.sd-otros-estados > summary h2 { font-size: 1.05rem; margin: 0; }
+.sd-otros-estados > summary h2::before { content: '▸ '; color: var(--vino); }
+.sd-otros-estados[open] > summary h2::before { content: '▾ '; }
+.sd-otros-estados[open] > summary { margin-bottom: 14px; }
+
+@media (max-width: 1100px) {
+  .sd-layout { grid-template-columns: 1fr; }
+  .sd-lateral { position: static; order: -1; }
+}
+@media (max-width: 768px) {
+  .sd-etapas ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .sd-datos { grid-template-columns: 1fr; }
+}
+
+html[data-tema="oscuro"] .sd-etapa-barra { background: #2d3a44; }
+html[data-tema="oscuro"] .sd-etapa-hecha strong { color: #e8eef2; }
+html[data-tema="oscuro"] .sd-etapa-actual strong { color: #f1d7db; }
+html[data-tema="oscuro"] .sd-siguiente-aviso { background: #2b2016; border-color: #5c4325; color: #f3e1cc; }
+html[data-tema="oscuro"] .sd-respuesta-destacada { color: #f5b98a; }
+html[data-tema="oscuro"] .sd-boton-bloqueado { background: #3a3236; border-color: #3a3236; color: #b9aab0; }
+html[data-tema="oscuro"] .sd-cancelar summary { color: #f0c9cf; }

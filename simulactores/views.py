@@ -27,7 +27,7 @@ from .models import (
     Actor, Asignacion, Bitacora, Categoria, Escenario, HistorialAcceso, Pago, Rol,
     Solicitud, SolicitudDocumento, TipoSimulacion, Usuario,
 )
-from . import asignacion_posterior, asignacion_service, reporte_escuelas
+from . import asignacion_posterior, asignacion_service, guia_solicitud, reporte_escuelas
 from .etiquetas_bitacora import etiqueta_campo, valor_legible
 from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
@@ -801,21 +801,25 @@ def solicitud_admin_detalle_view(request, solicitud_uuid):
     # Solo para mostrar: el selector ofrece los escenarios compatibles.
     form.fields['escenario'].queryset = opciones
 
+    # HU-44 / HU-45: botones para asignar o reasignar actor
+    puede_asignar_actor = (
+        solicitud.estado in asignacion_service.ESTADOS_PARA_ASIGNAR
+        and asignacion_service.cupos_libres(solicitud) > 0
+    )
+    # M08: aprobar y asignar actor en un solo paso (solicitud En Revisión que ya se puede aprobar)
+    puede_aprobar_y_asignar = (
+        solicitud.estado == Solicitud.Estado.EN_REVISION
+        and asignacion_service.problema_para_aprobar_y_asignar(solicitud) is None
+    )
     return render(request, 'simulactores/solicitud_admin_detalle.html', {
         'solicitud': solicitud,
         'form': form,
         'sin_escenarios': sin_escenarios,
-        # HU-44 / HU-45: botones para asignar o reasignar actor
-        'puede_asignar_actor': (
-            solicitud.estado in asignacion_service.ESTADOS_PARA_ASIGNAR
-            and asignacion_service.cupos_libres(solicitud) > 0
-        ),
+        'puede_asignar_actor': puede_asignar_actor,
         'hay_rechazos': bool(asignacion_service.rechazos(solicitud)),
-        # M08: aprobar y asignar actor en un solo paso (solicitud En Revisión que ya se puede aprobar)
-        'puede_aprobar_y_asignar': (
-            solicitud.estado == Solicitud.Estado.EN_REVISION
-            and asignacion_service.problema_para_aprobar_y_asignar(solicitud) is None
-        ),
+        'puede_aprobar_y_asignar': puede_aprobar_y_asignar,
+        # R05: etapas, respuesta del cliente y panel «Siguiente paso»
+        **guia_solicitud.contexto_guia(solicitud, puede_asignar_actor, puede_aprobar_y_asignar),
         # C-2 / R04: actores que pidieron dejar la simulación y esperan respuesta
         'cambios_pendientes': list(asignacion_service.cambios_pendientes(solicitud)),
         'puede_reasignar_actor': (
