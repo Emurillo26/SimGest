@@ -382,6 +382,23 @@ def actualizar_rol(request, usuario_uuid):
         rol_anterior = usuario.rol.nombre
         estado_anterior = usuario.estado
 
+        # P1-3: el estado solo puede ser uno de los definidos; «Pendiente» solo si ya lo estaba.
+        validos = {'Activo', 'Desactivado'}
+        if estado_anterior == 'Pendiente':
+            validos.add('Pendiente')
+        if nuevo_estado not in validos:
+            messages.error(request, 'El estado recibido no es válido.')
+            return redirect('simulactores:listado_usuarios')
+
+        # P1-3: el administrador no puede cambiar su propio rol ni desactivarse.
+        if usuario.pk == request.user.pk and (rol.nombre != rol_anterior or nuevo_estado != estado_anterior):
+            messages.error(
+                request,
+                'No puedes cambiar tu propio rol ni desactivar tu propia cuenta. '
+                'Pídeselo a otro administrador.',
+            )
+            return redirect('simulactores:listado_usuarios')
+
         usuario.rol = rol
         usuario.estado = nuevo_estado
         usuario.save()

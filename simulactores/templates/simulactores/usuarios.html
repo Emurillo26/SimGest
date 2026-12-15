@@ -74,20 +74,20 @@
                   </div>
                 </td>
                 <td>
-                  <select name="rol" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 160px;" aria-label="Rol de {{ usuario.nombre }}">
+                  <select name="rol" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 160px;" {% if usuario.pk == request.user.pk %}disabled title="No puedes cambiar tu propio rol"{% endif %} aria-label="Rol de {{ usuario.nombre }}">
                     {% for rol in roles %}
                       <option value="{{ rol.nombre }}" {% if rol.id_rol == usuario.rol.id_rol %}selected{% endif %}>{{ rol.nombre }}</option>
                     {% endfor %}
                   </select>
                 </td>
                 <td>
-                  <select name="estado" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 150px;" aria-label="Estado de {{ usuario.nombre }}">
+                  <select name="estado" form="form-usuario-{{ usuario.id_usuario }}" class="form-select form-select-sm" style="min-width: 150px;" {% if usuario.pk == request.user.pk %}disabled title="No puedes desactivar tu propia cuenta"{% endif %} aria-label="Estado de {{ usuario.nombre }}">
                     <option value="Activo" {% if usuario.estado == 'Activo' %}selected{% endif %}>Activo</option>
                     <option value="Desactivado" {% if usuario.estado == 'Desactivado' %}selected{% endif %}>Desactivado</option>
                   </select>
                 </td>
                 <td class="text-end">
-                  <button type="submit" form="form-usuario-{{ usuario.id_usuario }}" class="btn btn-sm btn-granate btn-pildora">Guardar</button>
+                  {% if usuario.pk == request.user.pk %}<span class="panel-sub">Tu cuenta</span>{% else %}<button type="submit" form="form-usuario-{{ usuario.id_usuario }}" class="btn btn-sm btn-granate btn-pildora">Guardar</button>{% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -133,6 +133,7 @@
   document.querySelectorAll('tr[data-usuario]').forEach(function (fila) {
     var selects = fila.querySelectorAll('select');
     var boton = fila.querySelector('button[type="submit"]');
+    if (!boton) return; // la fila del propio administrador no se edita
 
     function revisar() {
       var cambio = false;
