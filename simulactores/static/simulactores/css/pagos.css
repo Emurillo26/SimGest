@@ -1,0 +1,27 @@
+/* R05: «Registrar pago» en dos pasos, según la pantalla de referencia de la profesora. */
+.pago-pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 880px;
+}
+.panel-contenido:has(> .pago-pasos) > .panel-encabezado { max-width: 880px; }
+
+.pago-paso { padding: 22px 24px; }
+.pago-paso h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
+.pago-paso h2 + .pago-sub { margin-top: -10px; }
+.pago-sub { color: var(--gris-azul); font-size: .85rem; margin-bottom: 12px; }
+
+.pago-tabla th, .pago-tabla td { padding-top: 10px; padding-bottom: 10px; }
+.pago-tabla thead th { font-size: .82rem; }
+.pago-tabla tfoot th { border-top: 2px solid var(--tinta, #2b2b2b); border-bottom: 0; font-weight: 700; }
+
+.link-cancelar { color: var(--vino); font-weight: 600; text-decoration: underline; }
+.link-cancelar:hover { color: var(--vino-oscuro); }
+
+html[data-tema="oscuro"] .pago-tabla tfoot th { border-top-color: #e8eef2; }
+html[data-tema="oscuro"] .link-cancelar { color: #f0c9cf; }

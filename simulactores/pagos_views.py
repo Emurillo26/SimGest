@@ -200,9 +200,14 @@ def generar_reporte(form):
 def _contexto_pendiente(actor, mes, anio):
     total, filas = servicio.monto_pendiente(actor, mes, anio)
     existente = servicio.pago_del_periodo(actor, mes, anio)
+    # R05: la tabla de lo pendiente muestra el total de horas y, si todas las
+    # simulaciones tienen la misma tarifa, una sola línea con esa tarifa.
+    tarifas = {a.desglose['tarifa'] for a, _ in filas}
     return {
         'actor': actor, 'mes': NOMBRE_MES[mes], 'anio': anio,
         'total': total, 'filas': filas, 'pago_existente': existente,
+        'horas_total': sum((a.desglose['horas_pago'] for a, _ in filas), Decimal('0')),
+        'tarifa_unica': tarifas.pop() if len(tarifas) == 1 else None,
     }
 
 
