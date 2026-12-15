@@ -10,6 +10,35 @@ from pathlib import Path
 from .montos import formato_colones
 
 CARPETA_FUENTES = Path(__file__).resolve().parent / 'static' / 'simulactores' / 'fonts'
+LOGO_PDF = Path(__file__).resolve().parent / 'static' / 'simulactores' / 'img' / 'logo-simulactores-pdf.png'
+
+# R03: datos de la empresa para el encabezado de los documentos exportados
+# (tomados de la carta de aprobación y del documento de Alcance).
+# Se pueden cambiar sin tocar el código con SIMGEST_EMPRESA en settings.py.
+EMPRESA_PREDETERMINADA = {
+    'nombre': 'Simulactores',
+    'razon_social': 'Escénica la Semilla S.A.',
+    'correo': 'Simuladorescostarica@gmail.com',
+    'telefono': '8323-9772 / 8642-0188',
+    'sitio': 'simulactorescr.com',
+}
+
+
+def datos_empresa():
+    from django.conf import settings
+
+    datos = dict(EMPRESA_PREDETERMINADA)
+    datos.update(getattr(settings, 'SIMGEST_EMPRESA', {}) or {})
+    return datos
+
+
+def lineas_empresa():
+    """Líneas de contacto de la empresa para el encabezado (PDF y Excel)."""
+    e = datos_empresa()
+    return [
+        f"{e['nombre']} · {e['razon_social']}",
+        f"Tel. {e['telefono']} · {e['correo']} · {e['sitio']}",
+    ]
 
 COLOR_MARCA = '79242F'
 NOTA_CALCULO = (
@@ -27,7 +56,16 @@ ENCABEZADOS = [
 ]
 
 
+def titulo_reporte(resultado):
+    """M03: con un actor, el archivo es su estado de horas y pagos."""
+    if resultado.get('actor'):
+        return f"Horas y pagos de {resultado['actor'].usuario.nombre}"
+    return 'Reporte de horas y pagos de actores'
+
+
 def nombre_archivo(resultado, extension):
+    from django.utils.text import slugify
+
     desde = resultado['desde']
     if resultado['tipo'] == 'semana':
         sufijo = f'semana_{desde:%Y-%m-%d}'
@@ -35,6 +73,8 @@ def nombre_archivo(resultado, extension):
         sufijo = f'{desde.year}-T{(desde.month - 1) // 3 + 1}'
     else:
         sufijo = f'{desde:%Y-%m}'
+    if resultado.get('actor'):
+        sufijo = f"{slugify(resultado['actor'].usuario.nombre) or 'actor'}_{sufijo}"
     return f'reporte_horas_pagos_{sufijo}.{extension}'
 
 
@@ -79,12 +119,17 @@ def filas_resumen(resultado):
 
 def datos_encabezado(resultado):
     """Líneas de contexto que van arriba en los dos formatos."""
-    lineas = [
+    lineas = []
+    if resultado.get('numero_documento'):
+        lineas.append(('N.º de documento', resultado['numero_documento']))
+    lineas += [
         ('Período', f"{resultado['etiqueta']} ({resultado['desde']:%d/%m/%Y} al {resultado['hasta']:%d/%m/%Y})"),
         ('Actor', resultado['actor'].usuario.nombre if resultado.get('actor') else 'Todos'),
     ]
     if resultado.get('generado_el'):
-        lineas.append(('Generado', f"{resultado['generado_el']:%d/%m/%Y %H:%M} por {resultado.get('generado_por', '')}"))
+        generado = resultado['generado_el']
+        hora = f"{generado:%I:%M}".lstrip('0') + (' a. m.' if generado.hour < 12 else ' p. m.')
+        lineas.append(('Generado', f"{generado:%d/%m/%Y} {hora} por {resultado.get('generado_por', '')}"))
     return lineas
 
 
@@ -159,9 +204,12 @@ def generar_excel(resultado):
     # Hoja 1: resumen del período y por actor
     hoja = libro.active
     hoja.title = 'Resumen'
-    hoja['A1'] = 'Reporte de horas y pagos de actores'
+    hoja['A1'] = titulo_reporte(resultado)
     hoja['A1'].font = Font(bold=True, size=14, color=COLOR_MARCA)
     fila = 2
+    for linea in lineas_empresa():
+        hoja.cell(row=fila, column=1, value=linea).font = Font(color='555555')
+        fila += 1
     for etiqueta, valor in datos_encabezado(resultado):
         hoja.cell(row=fila, column=1, value=etiqueta).font = negrita
         hoja.cell(row=fila, column=2, value=valor)
@@ -281,6 +329,43 @@ def _fuentes_pdf():
     return 'SimGest', 'SimGest-Negrita'
 
 
+def _encabezado_pdf(resultado, fuente, fuente_negrita, marca):
+    """R03: logo, datos de la empresa y número de documento."""
+    from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import cm
+    from reportlab.platypus import Image, Paragraph, Table, TableStyle
+
+    e = datos_empresa()
+    nombre = ParagraphStyle('emp-nombre', fontName=fuente_negrita, fontSize=13, leading=16, textColor=marca)
+    texto = ParagraphStyle('emp-texto', fontName=fuente, fontSize=8.5, leading=11, textColor=colors.HexColor('#444444'))
+    caja_eti = ParagraphStyle('doc-eti', fontName=fuente, fontSize=7.5, leading=9, textColor=colors.white)
+    caja_num = ParagraphStyle('doc-num', fontName=fuente_negrita, fontSize=11, leading=13, textColor=colors.white)
+
+    logo = Image(str(LOGO_PDF), width=1.35 * cm, height=1.88 * cm) if LOGO_PDF.exists() else ''
+    empresa = [
+        Paragraph(e['nombre'], nombre),
+        Paragraph(e['razon_social'], texto),
+        Paragraph(f"Tel. {e['telefono']} · {e['correo']}", texto),
+        Paragraph(e['sitio'], texto),
+    ]
+    numero = resultado.get('numero_documento') or 'Sin número'
+    caja = [Paragraph('Documento', caja_eti), Paragraph(numero, caja_num)]
+    if resultado.get('generado_el'):
+        caja.append(Paragraph(f"Emitido el {resultado['generado_el']:%d/%m/%Y}", caja_eti))
+
+    tabla = Table([[logo, empresa, caja]], colWidths=[1.9 * cm, None, 5.4 * cm])
+    tabla.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+        ('BACKGROUND', (2, 0), (2, 0), marca),
+        ('LEFTPADDING', (2, 0), (2, 0), 10),
+        ('TOPPADDING', (2, 0), (2, 0), 6),
+        ('BOTTOMPADDING', (2, 0), (2, 0), 6),
+        ('LINEBELOW', (0, 0), (1, 0), 1.2, marca),
+    ]))
+    return tabla
+
+
 def generar_pdf(resultado):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -297,7 +382,8 @@ def generar_pdf(resultado):
         return formato_colones(valor)
 
     def horas(valor):
-        return f"{_decimal(valor):.2f}"
+        # Mismo separador decimal que las pantallas («1,50»).
+        return f"{_decimal(valor):.2f}".replace('.', ',')
 
     estilos = getSampleStyleSheet()
     for estilo in estilos.byName.values():
@@ -334,8 +420,11 @@ def generar_pdf(resultado):
         title=nombre_archivo(resultado, 'pdf'),
     )
 
-    elementos = [Paragraph('Reporte de horas y pagos de actores', estilos['Title'])]
+    elementos = [_encabezado_pdf(resultado, fuente, fuente_negrita, marca), Spacer(1, 0.35 * cm),
+                 Paragraph(titulo_reporte(resultado), estilos['Title'])]
     for etiqueta, valor in datos_encabezado(resultado):
+        if etiqueta == 'N.º de documento':
+            continue  # ya va en el recuadro del encabezado
         elementos.append(Paragraph(f'<b>{etiqueta}:</b> {valor}', estilos['Normal']))
     elementos += [Spacer(1, 0.15 * cm), Paragraph(NOTA_CALCULO, nota)]
 
@@ -412,8 +501,8 @@ def generar_pdf(resultado):
                   horas(resultado['total_horas_pago'] - resultado['total_horas']),
                   horas(resultado['total_horas_pago']), '', colones(resultado['total_monto']), ''])
     tabla = Table(datos, repeatRows=1, colWidths=[
-        4.2 * cm, 2.3 * cm, 1.9 * cm, 2.2 * cm, 1.9 * cm, 3.6 * cm, 1.6 * cm, 1.3 * cm, 1.6 * cm,
-        2.4 * cm, 2.6 * cm, 1.7 * cm])
+        4.2 * cm, 2.6 * cm, 1.9 * cm, 2.2 * cm, 2.2 * cm, 2.8 * cm, 1.6 * cm, 1.3 * cm, 1.6 * cm,
+        2.4 * cm, 2.6 * cm, 1.9 * cm])
     estilo = estilo_tabla(filas_subtotal=subtotales)
     estilo.add('ALIGN', (6, 1), (10, -1), 'RIGHT')
     tabla.setStyle(estilo)
@@ -423,7 +512,9 @@ def generar_pdf(resultado):
         lienzo.saveState()
         lienzo.setFont(fuente, 7.5)
         lienzo.setFillColor(colors.grey)
-        lienzo.drawString(1.2 * cm, 0.7 * cm, f"SimGest · {resultado['etiqueta']}")
+        numero = resultado.get('numero_documento')
+        pie_texto = f"{datos_empresa()['nombre']} · {resultado['etiqueta']}" + (f' · {numero}' if numero else '')
+        lienzo.drawString(1.2 * cm, 0.7 * cm, pie_texto)
         lienzo.drawRightString(landscape(A4)[0] - 1.2 * cm, 0.7 * cm, f'Página {documento.page}')
         lienzo.restoreState()
 

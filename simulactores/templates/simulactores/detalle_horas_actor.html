@@ -20,7 +20,13 @@
           <h1>Detalle de horas: {{ actor.usuario.nombre }}</h1>
           <p>Simulaciones ejecutadas · {{ etiqueta }}. Cada simulación se paga con sus horas más 1 h de preparación, a la tarifa vigente en su fecha.</p>
         </div>
-        <a href="{% url 'simulactores:reporte_mensual_actores' %}?{{ consulta_periodo }}" class="btn btn-claro btn-pildora">Volver al reporte</a>
+        <div class="d-flex gap-2 flex-wrap">
+          {% if filas %}
+            <a href="{% url 'simulactores:exportar_reporte_mensual' %}?{{ consulta_periodo }}&amp;actor={{ actor.uuid }}&amp;formato=pdf" class="btn btn-claro btn-pildora">Exportar PDF</a>
+            <a href="{% url 'simulactores:exportar_reporte_mensual' %}?{{ consulta_periodo }}&amp;actor={{ actor.uuid }}&amp;formato=excel" class="btn btn-claro btn-pildora">Exportar Excel</a>
+          {% endif %}
+          <a href="{% url 'simulactores:reporte_mensual_actores' %}?{{ consulta_periodo }}" class="btn btn-claro btn-pildora">Volver al reporte</a>
+        </div>
       </header>
 
       {% if filas %}

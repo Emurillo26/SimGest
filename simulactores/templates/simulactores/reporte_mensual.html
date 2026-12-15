@@ -172,6 +172,8 @@
                       <td class="text-end">
                         <div class="d-inline-flex gap-2">
                           <a href="{% url 'simulactores:detalle_horas_actor' fila.actor.uuid %}?{{ resultado.consulta_periodo }}" class="btn btn-sm btn-ver">Ver detalle</a>
+                          <a href="{% url 'simulactores:exportar_reporte_mensual' %}?{{ resultado.consulta_periodo }}&amp;actor={{ fila.actor.uuid }}&amp;formato=pdf" class="btn btn-sm btn-ver" aria-label="Exportar PDF de {{ fila.actor.usuario.nombre }}">PDF</a>
+                          <a href="{% url 'simulactores:exportar_reporte_mensual' %}?{{ resultado.consulta_periodo }}&amp;actor={{ fila.actor.uuid }}&amp;formato=excel" class="btn btn-sm btn-ver" aria-label="Exportar Excel de {{ fila.actor.usuario.nombre }}">Excel</a>
                           {% if resultado.tipo == 'mes' and fila.pendiente %}
                             <a href="{% url 'simulactores:registrar_pago' %}?actor={{ fila.actor.uuid }}&mes={{ resultado.mes }}&anio={{ resultado.anio }}" class="btn btn-sm btn-ver">Registrar pago</a>
                           {% endif %}

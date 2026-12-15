@@ -55,6 +55,8 @@ ETIQUETAS_CAMPOS = {
     'diferencia_confirmada': 'Diferencia de monto confirmada',
     'periodo_anio': 'Año del período',
     'tarifas_modalidad': 'Tarifas por modalidad',
+    # Exportaciones (R03)
+    'numero_documento': 'N.º de documento',
 }
 
 VALORES_LEGIBLES = {
