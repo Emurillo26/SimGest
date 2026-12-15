@@ -161,7 +161,7 @@ class HU20BuscarSolicitudesTests(BaseSprint2):
     def setUp(self):
         super().setUp()
         self.noviembre = self.crear_solicitud(fecha=datetime.date(2026, 11, 5))
-        self.diciembre = self.crear_solicitud(estado='Confirmada', fecha=datetime.date(2026, 12, 5), hora=12)
+        self.diciembre = self.crear_solicitud(estado='Completada', fecha=datetime.date(2026, 12, 5), hora=12)
         self.url = reverse('simulactores:solicitudes_admin')
 
     def test_filtra_por_rango_de_fechas(self):
@@ -170,7 +170,7 @@ class HU20BuscarSolicitudesTests(BaseSprint2):
         self.assertNotContains(r, self.diciembre.numero_solicitud)
 
     def test_combina_fechas_y_estado(self):
-        r = self.client.get(self.url, {'desde': '2026-11-01', 'hasta': '2026-12-31', 'estado': 'Confirmada'})
+        r = self.client.get(self.url, {'desde': '2026-11-01', 'hasta': '2026-12-31', 'estado': 'Completada'})
         self.assertContains(r, self.diciembre.numero_solicitud)
         self.assertNotContains(r, self.noviembre.numero_solicitud)
 

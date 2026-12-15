@@ -442,6 +442,15 @@ class Solicitud(models.Model):
             and timezone.now() > self.fecha_limite_aprobacion
         )
 
+    def requiere_atencion(self, ahora=None):
+        """D-5: Aprobada, con Actor Asignado o Confirmada cuya simulación ya terminó.
+
+        Estas solicitudes no se cancelan solas: el administrador registra quién realizó
+        la simulación (T09) o la cancela.
+        """
+        from .asignacion_posterior import ESTADOS_ACTIVAS, simulacion_terminada
+        return self.estado in ESTADOS_ACTIVAS and simulacion_terminada(self, ahora)
+
     def cerrada_automaticamente(self):
         return (
             self.estado == self.Estado.CANCELADA

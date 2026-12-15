@@ -55,7 +55,7 @@
         <nav class="migas" aria-label="Ruta"><a href="{% url 'simulactores:solicitudes_admin' %}">Solicitudes</a><span aria-hidden="true">›</span><span>Detalle de solicitud</span></nav>
         <div class="cabecera-pagina">
           <div><h1>Solicitud {{ solicitud.numero_solicitud }}</h1><p>Detalle de la solicitud · creada el {{ solicitud.fecha_solicitud|date:"d/m/Y" }}</p></div>
-          <div>{% include 'simulactores/_estado_badge.html' with estado=solicitud.estado %}</div>
+          <div>{% include 'simulactores/_estado_badge.html' with estado=solicitud.estado %} {% if solicitud.requiere_atencion %}<span class="estado estado-pe" title="La simulación ya terminó. Registra quién la realizó o cancela la solicitud."><i></i>Requiere atención</span>{% endif %}</div>
         </div>
       </div>
 

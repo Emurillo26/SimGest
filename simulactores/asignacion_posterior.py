@@ -24,6 +24,13 @@ ESTADOS_QUE_OCUPAN = (
 )
 ESTADOS_PENDIENTES = (Asignacion.Estado.PENDIENTE, Asignacion.Estado.CONFIRMADA)
 
+# P2-1: solo se registra la ejecución de solicitudes que sí se aprobaron.
+ESTADOS_ACTIVAS = (
+    Solicitud.Estado.APROBADA,
+    Solicitud.Estado.ACTOR_ASIGNADO,
+    Solicitud.Estado.CONFIRMADA,
+)
+
 
 class RegistroPosteriorError(Exception):
     """Error de negocio que se le muestra tal cual al administrador."""
@@ -44,9 +51,9 @@ def cupos_sin_actor(solicitud):
 
 
 def puede_registrar_posterior(solicitud):
-    """La simulación ya pasó, no fue cancelada y le falta al menos un actor."""
+    """La solicitud fue aprobada, la simulación ya pasó y le falta al menos un actor."""
     return (
-        (solicitud.estado != Solicitud.Estado.CANCELADA or solicitud.cerrada_automaticamente())
+        solicitud.estado in ESTADOS_ACTIVAS
         and simulacion_terminada(solicitud)
         and cupos_sin_actor(solicitud) > 0
     )
@@ -104,9 +111,11 @@ def registrar_actor_posterior(solicitud, actor_id, hora_inicio=None, hora_fin=No
     with transaction.atomic():
         solicitud = Solicitud.objects.select_for_update().select_related('cliente').get(pk=solicitud.pk)
 
-        # Una solicitud que el sistema cerró solo por su fecha sí admite el registro: la simulación pudo hacerse.
-        if solicitud.estado == Solicitud.Estado.CANCELADA and not solicitud.cerrada_automaticamente():
-            raise RegistroPosteriorError('La solicitud está cancelada: no se puede registrar un actor.')
+        if solicitud.estado not in ESTADOS_ACTIVAS:
+            raise RegistroPosteriorError(
+                'Solo se puede registrar el actor de una solicitud Aprobada, con Actor Asignado o Confirmada. '
+                f'Esta solicitud está {solicitud.estado}.'
+            )
         if not simulacion_terminada(solicitud):
             raise RegistroPosteriorError(
                 'La simulación todavía no termina. Para una simulación futura usa «Asignar actor».'
@@ -150,12 +159,11 @@ def registrar_actor_posterior(solicitud, actor_id, hora_inicio=None, hora_fin=No
         estado_anterior = solicitud.estado
         completada = (
             solicitud.estado != Solicitud.Estado.COMPLETADA
+            and cupos_sin_actor(solicitud) == 0
             and not solicitud.asignaciones.filter(estado__in=ESTADOS_PENDIENTES).exists()
         )
         if completada:
             solicitud.estado = Solicitud.Estado.COMPLETADA
-            if estado_anterior == Solicitud.Estado.CANCELADA:
-                solicitud.motivo_cancelacion = None
             solicitud.save()
             cambios.append(('estado', estado_anterior, solicitud.estado))
 

@@ -1,6 +1,8 @@
-"""Las solicitudes con fecha pasada ya no quedan activas: se cierran como «Cancelada» (C-1 / M09: no existe «Vencida»)."""
+"""Regla D-5: Pendiente y En Revisión se cierran como «Cancelada» al terminar la hora del evento; las Aprobadas,
+con Actor Asignado o Confirmadas quedan «Requieren atención» (C-1 / M09: no existe «Vencida»)."""
 import datetime
 from io import StringIO
+from unittest import mock
 
 from django.core import mail
 from django.core.management import call_command
@@ -19,23 +21,70 @@ class VencimientoTests(BaseSprint2):
         self.pasada = timezone.localdate() - datetime.timedelta(days=3)
         self.futura = timezone.localdate() + datetime.timedelta(days=10)
 
-    def test_pendiente_en_revision_y_aprobada_con_fecha_pasada_se_cierran(self):
+    def test_pendiente_y_en_revision_con_fecha_pasada_se_cierran(self):
         ids = [self.crear_solicitud(estado=e, fecha=self.pasada, hora=h).pk
-               for h, e in enumerate(('Pendiente', 'En Revisión', 'Aprobada'), start=8)]
-        self.assertEqual(cerrar_vencidas(), 3)
+               for h, e in enumerate(('Pendiente', 'En Revisión'), start=8)]
+        self.assertEqual(cerrar_vencidas(), 2)
         self.assertEqual(set(Solicitud.objects.filter(pk__in=ids).values_list('estado', flat=True)), {'Cancelada'})
         self.assertEqual(set(Solicitud.objects.filter(pk__in=ids).values_list('motivo_cancelacion', flat=True)),
                          {Solicitud.MOTIVO_CIERRE_AUTOMATICO})
 
+    def test_aprobada_asignada_y_confirmada_no_se_cancelan_solas_y_requieren_atencion(self):
+        rol, _ = Rol.objects.get_or_create(nombre='Actor')
+        u = Usuario.objects.create_user(email='ra@simgest.com', password='Actor123!', nombre='Actor R',
+                                        rol=rol, estado='Activo')
+        actor = Actor.objects.create(usuario=u)
+        for h, e in enumerate(('Aprobada', 'Actor Asignado', 'Confirmada'), start=8):
+            s = self.crear_solicitud(estado=e, fecha=self.pasada, hora=h)
+            if e != 'Aprobada':
+                Asignacion.objects.create(solicitud=s, actor=actor, estado='Pendiente' if e == 'Actor Asignado' else 'Confirmada')
+        self.assertEqual(cerrar_vencidas(), 0)
+        self.assertEqual(sorted(Solicitud.objects.values_list('estado', flat=True)),
+                         ['Actor Asignado', 'Aprobada', 'Confirmada'])
+        self.assertTrue(all(x.requiere_atencion() for x in Solicitud.objects.all()))
+        r = self.client.get(reverse('simulactores:solicitudes_admin'))
+        self.assertContains(r, 'Requiere atención')
+
+    def test_p1_4_se_cierra_al_terminar_la_hora_del_evento_no_al_dia_siguiente(self):
+        """SIM-2026-0005: de 9:00 a 11:00 y a las 17:00 seguía Pendiente."""
+        hoy = timezone.localdate()
+        s = self.crear_solicitud(estado='Pendiente', fecha=hoy, hora=9)
+        Solicitud.objects.filter(pk=s.pk).update(hora_fin=datetime.time(11, 0))
+        a_las = lambda h, m=0: timezone.make_aware(datetime.datetime.combine(hoy, datetime.time(h, m)))
+        with mock.patch('django.utils.timezone.localtime', return_value=a_las(10, 59)):
+            self.assertEqual(cerrar_vencidas(), 0)
+        s.refresh_from_db(); self.assertEqual(s.estado, 'Pendiente')
+        with mock.patch('django.utils.timezone.localtime', return_value=a_las(11, 0)):
+            self.assertEqual(cerrar_vencidas(), 1)
+        s.refresh_from_db(); self.assertEqual(s.estado, 'Cancelada')
+
+    def test_p1_6_sin_actor_vigente_vuelve_a_aprobada(self):
+        """SIM-2026-0001 y 0002: todos sus actores rechazados y seguían en un estado activo."""
+        rol, _ = Rol.objects.get_or_create(nombre='Actor')
+        u = Usuario.objects.create_user(email='rb@simgest.com', password='Actor123!', nombre='Actor B',
+                                        rol=rol, estado='Activo')
+        actor = Actor.objects.create(usuario=u)
+        for e in ('Actor Asignado', 'Confirmada'):
+            s = self.crear_solicitud(estado=e, fecha=self.futura, hora=8 if e == 'Confirmada' else 10)
+            Asignacion.objects.create(solicitud=s, actor=actor, estado='Rechazada')
+        con_actor = self.crear_solicitud(estado='Actor Asignado', fecha=self.futura, hora=12)
+        Asignacion.objects.create(solicitud=con_actor, actor=actor, estado='Pendiente')
+        cerrar_vencidas()
+        self.assertEqual(sorted(Solicitud.objects.values_list('estado', flat=True)),
+                         ['Actor Asignado', 'Aprobada', 'Aprobada'])
+        self.assertTrue(Bitacora.objects.filter(accion__contains='devuelta a Aprobada').exists())
+
     def test_las_de_fecha_futura_u_hoy_no_se_tocan(self):
         hoy = self.crear_solicitud(estado='Pendiente', fecha=timezone.localdate(), hora=8)
         fut = self.crear_solicitud(estado='Aprobada', fecha=self.futura, hora=9)
-        self.assertEqual(cerrar_vencidas(), 0)
+        a_las_7 = timezone.make_aware(datetime.datetime.combine(timezone.localdate(), datetime.time(7, 0)))
+        with mock.patch('django.utils.timezone.localtime', return_value=a_las_7):
+            self.assertEqual(cerrar_vencidas(), 0)
         hoy.refresh_from_db(); fut.refresh_from_db()
         self.assertEqual((hoy.estado, fut.estado), ('Pendiente', 'Aprobada'))
 
     def test_las_ya_asignadas_o_cerradas_no_se_tocan(self):
-        for e in ('Actor Asignado', 'Confirmada', 'Completada', 'Cancelada'):
+        for e in ('Completada', 'Cancelada'):
             self.crear_solicitud(estado=e, fecha=self.pasada, hora=8 + len(e) % 5)
         self.assertEqual(cerrar_vencidas(), 0)
 
@@ -44,7 +93,7 @@ class VencimientoTests(BaseSprint2):
         u = Usuario.objects.create_user(email='a@simgest.com', password='Actor123!', nombre='Actor A',
                                         rol=rol, estado='Activo')
         actor = Actor.objects.create(usuario=u)
-        s = self.crear_solicitud(estado='Aprobada', fecha=self.pasada)
+        s = self.crear_solicitud(estado='En Revisión', fecha=self.pasada)
         a = Asignacion.objects.create(solicitud=s, actor=actor, estado='Pendiente')
         mail.outbox.clear(); Notificacion.objects.all().delete()
         cerrar_vencidas()
@@ -56,7 +105,7 @@ class VencimientoTests(BaseSprint2):
     def test_queda_en_bitacora(self):
         s = self.crear_solicitud(estado='Pendiente', fecha=self.pasada)
         cerrar_vencidas()
-        self.assertTrue(Bitacora.objects.filter(accion='Solicitud cerrada automáticamente por fecha pasada',
+        self.assertTrue(Bitacora.objects.filter(accion='Solicitud cerrada automáticamente al terminar la hora del evento',
                                                 valor_nuevo='Cancelada').exists())
 
     def test_es_idempotente(self):
@@ -106,20 +155,19 @@ class VencimientoTests(BaseSprint2):
         s.refresh_from_db()
         self.assertEqual((s.estado, s.motivo_cancelacion), ('Cancelada', Solicitud.MOTIVO_CIERRE_AUTOMATICO))
 
-    def test_a_una_cerrada_automaticamente_se_le_puede_registrar_el_actor(self):
+    def test_a_una_cerrada_automaticamente_no_se_le_registra_actor(self):
+        """P2-1: se corrigió la excepción de C-1; solo Aprobada, Actor Asignado y Confirmada."""
         from . import asignacion_posterior
         s = self.crear_solicitud(estado='Pendiente', fecha=self.pasada)
         cerrar_vencidas()
         s.refresh_from_db()
         self.assertTrue(s.cerrada_automaticamente())
-        self.assertTrue(asignacion_posterior.puede_registrar_posterior(s))
-        # Una cancelada a mano, en cambio, no.
-        m = self.crear_solicitud(estado='Cancelada', fecha=self.pasada, hora=15)
-        m.motivo_cancelacion = 'El cliente desistió'; m.save()
-        self.assertFalse(asignacion_posterior.puede_registrar_posterior(m))
+        self.assertFalse(asignacion_posterior.puede_registrar_posterior(s))
 
     def test_comando_para_tarea_programada(self):
-        self.crear_solicitud(estado='Aprobada', fecha=self.pasada)
+        self.crear_solicitud(estado='Pendiente', fecha=self.pasada)
+        self.crear_solicitud(estado='Aprobada', fecha=self.pasada, hora=15)
         salida = StringIO()
         call_command('marcar_solicitudes_vencidas', stdout=salida)
-        self.assertIn('cerradas por fecha pasada: 1', salida.getvalue())
+        self.assertIn('cerradas por hora de fin pasada: 1', salida.getvalue())
+        self.assertIn('Requiere atención', salida.getvalue())

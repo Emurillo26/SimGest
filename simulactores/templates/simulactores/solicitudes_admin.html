@@ -109,7 +109,7 @@
                 <strong>{{ solicitud.fecha_evento }}</strong>
                 <span>{{ solicitud.hora_inicio }} – {{ solicitud.hora_fin }}</span>
               </div>
-              <div class="sol-estado">{% include 'simulactores/_estado_badge.html' with estado=solicitud.estado %}</div>
+              <div class="sol-estado">{% include 'simulactores/_estado_badge.html' with estado=solicitud.estado %} {% if solicitud.requiere_atencion %}<span class="estado estado-pe" title="La simulación ya terminó. Registra quién la realizó o cancela la solicitud."><i></i>Requiere atención</span>{% endif %}</div>
               <div class="sol-acciones">
                 <a href="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}" class="btn btn-sm btn-granate btn-pildora">Gestionar</a>
                 <span class="sol-flecha" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>

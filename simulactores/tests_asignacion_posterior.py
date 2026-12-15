@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import pagos_service
-from .asignacion_posterior import simulacion_terminada
+from .asignacion_posterior import puede_registrar_posterior, simulacion_terminada
 from .models import Asignacion, Bitacora, Solicitud
 from .tests_asignacion import BaseAsignacion
 
@@ -20,11 +20,8 @@ class T09RegistrarActorPosteriorTests(BaseAsignacion):
 
     def setUp(self):
         super().setUp()
-        # Simulación de ayer (9:00 a 10:00) que se venció sin actor.
-        # El sistema la cierra sola como «Cancelada» con el motivo de cierre automático.
-        self.pasada = self.crear_solicitud(estado='Cancelada', fecha=AYER, escenario=self.escenario)
-        self.pasada.motivo_cancelacion = Solicitud.MOTIVO_CIERRE_AUTOMATICO
-        self.pasada.save()
+        # Simulación de ayer (9:00 a 10:00), Aprobada, que se quedó sin actor (D-5: «Requiere atención»).
+        self.pasada = self.crear_solicitud(estado='Aprobada', fecha=AYER, escenario=self.escenario)
 
     def url(self, solicitud=None):
         return reverse('simulactores:registrar_actor_posterior', args=[(solicitud or self.pasada).uuid])
@@ -116,12 +113,29 @@ class T09RegistrarActorPosteriorTests(BaseAsignacion):
         self.registrar()
         self.assertFalse(Asignacion.objects.filter(solicitud=self.pasada).exists())
 
-    def test_si_se_puede_en_una_solicitud_cerrada_automaticamente_por_fecha(self):
-        self.registrar()
-        self.assertTrue(Asignacion.objects.filter(solicitud=self.pasada, estado='Ejecutada').exists())
-        self.pasada.refresh_from_db()
-        self.assertEqual(self.pasada.estado, 'Completada')
-        self.assertIsNone(self.pasada.motivo_cancelacion)
+    def test_si_se_puede_en_una_solicitud_aprobada_asignada_o_confirmada(self):
+        for hora, estado in enumerate(('Aprobada', 'Actor Asignado', 'Confirmada'), start=11):
+            s = self.crear_solicitud(estado=estado, fecha=AYER, hora=hora, escenario=self.escenario)
+            self.assertTrue(puede_registrar_posterior(s), estado)
+            self.registrar(solicitud=s, hora_inicio=f'{hora}:00', hora_fin=f'{hora + 1}:00')
+            s.refresh_from_db()
+            self.assertEqual(s.estado, 'Completada', estado)
+            self.assertTrue(Asignacion.objects.filter(solicitud=s, estado='Ejecutada').exists(), estado)
+
+    def test_p2_1_no_se_puede_en_pendiente_en_revision_ni_cerrada_automaticamente(self):
+        # SIM-2026-0005 de la profesora: Pendiente con fecha pasada ofrecía «Registrar actor que la realizó».
+        cerrada = self.crear_solicitud(estado='Cancelada', fecha=AYER, hora=12, escenario=self.escenario)
+        cerrada.motivo_cancelacion = Solicitud.MOTIVO_CIERRE_AUTOMATICO
+        cerrada.save()
+        for s in (self.crear_solicitud(estado='Pendiente', fecha=AYER, hora=13),
+                  self.crear_solicitud(estado='En Revisión', fecha=AYER, hora=14),
+                  cerrada):
+            self.assertFalse(puede_registrar_posterior(s), s.estado)
+            detalle = self.client.get(reverse('simulactores:solicitud_admin_detalle', args=[s.uuid]))
+            self.assertNotContains(detalle, 'Registrar actor que la realizó')
+            r = self.registrar(solicitud=s, hora_inicio='09:00', hora_fin='10:00')
+            self.assertContains(r, 'Solo se puede registrar')
+            self.assertFalse(Asignacion.objects.filter(solicitud=s).exists(), s.estado)
 
     def test_hoy_solo_se_puede_despues_de_la_hora_de_fin(self):
         hoy = timezone.localdate()
