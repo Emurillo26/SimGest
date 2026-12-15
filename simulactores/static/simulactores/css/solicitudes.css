@@ -1,0 +1,39 @@
+/* R05: lista de solicitudes según la pantalla de referencia de la profesora:
+   Solicitud · Cliente · Fecha del evento · Actores · Estado · Gestionar. */
+.sol-lista .sol-fila {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, .7fr) auto auto;
+}
+.sol-lista .sol-actores { display: flex; flex-direction: column; min-width: 0; }
+.sol-lista .sol-actores span { color: #6b7a8a; font-size: .82rem; }
+.sol-lista .sol-actores .sol-rechazo { color: #9a3412; }
+
+.nota-hora { white-space: nowrap; }
+
+.aviso-atencion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  border: 1px solid #f3d3a8;
+  border-radius: 14px;
+  background: #fff6ea;
+  color: #4a2a0a;
+}
+.aviso-atencion a { color: var(--vino-oscuro); font-weight: 700; text-decoration: underline; white-space: nowrap; }
+
+.tab-filtro.tab-atencion { border-color: #f3d3a8; background: #fff6ea; color: #9a3412; }
+.tab-filtro.tab-atencion.activa { background: #9a3412; border-color: #9a3412; color: #fff; }
+
+@media (max-width: 900px) {
+  .sol-lista .sol-fila { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .sol-lista .sol-fila { grid-template-columns: 1fr; }
+}
+
+html[data-tema="oscuro"] .aviso-atencion { background: #2b2016; border-color: #5c4325; color: #f3e1cc; }
+html[data-tema="oscuro"] .aviso-atencion a { color: #f0c9cf; }
+html[data-tema="oscuro"] .sol-lista .sol-actores span { color: #b7bfc9; }
+html[data-tema="oscuro"] .sol-lista .sol-actores .sol-rechazo { color: #f5b98a; }

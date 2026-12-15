@@ -33,7 +33,7 @@ from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
 from .signals import _resumen as _resumen_solicitud
 from .utils import notificar, registrar_cambios
-from .vencimiento import cerrar_vencidas
+from .vencimiento import cerrar_vencidas, solicitudes_que_requieren_atencion
 
 # Token firmado para el enlace de confirmación de correo (sin migraciones nuevas)
 _signer = TimestampSigner()
@@ -614,6 +614,24 @@ def _querystring(**parametros):
     return urlencode({clave: valor for clave, valor in parametros.items() if valor})
 
 
+FILTRO_ATENCION = 'atencion'
+
+
+def _contar_actores(solicitudes):
+    """R05: columna «Actores» de la lista («1 de 2 · rechazó»)."""
+    from .asignacion_posterior import ESTADOS_QUE_OCUPAN
+    ids = [s.pk for s in solicitudes]
+    conteo = {}
+    for solicitud_id, estado in Asignacion.objects.filter(solicitud_id__in=ids).values_list('solicitud_id', 'estado'):
+        ocupa, rechazos = conteo.get(solicitud_id, (0, 0))
+        conteo[solicitud_id] = (
+            ocupa + (estado in ESTADOS_QUE_OCUPAN),
+            rechazos + (estado == Asignacion.Estado.RECHAZADA),
+        )
+    for s in solicitudes:
+        s.actores_ocupados, s.actores_rechazos = conteo.get(s.pk, (0, 0))
+
+
 @modulo_requerido('gestion_solicitudes')
 def solicitudes_admin_view(request):
     """Listado de solicitudes con búsqueda (HU-20).
@@ -648,7 +666,11 @@ def solicitudes_admin_view(request):
     desde = _parse_fecha(desde_txt)
     hasta = _parse_fecha(hasta_txt)
 
-    if filtro_estado:
+    # R05: las que «requieren atención» (D-5) tienen su propio botón y aviso.
+    ids_atencion = list(solicitudes_que_requieren_atencion().values_list('pk', flat=True))
+    if filtro_estado == FILTRO_ATENCION:
+        solicitudes = solicitudes.filter(pk__in=ids_atencion)
+    elif filtro_estado:
         solicitudes = solicitudes.filter(estado=filtro_estado)
     if filtro_actor:
         solicitudes = solicitudes.filter(
@@ -673,9 +695,12 @@ def solicitudes_admin_view(request):
     paginador = Paginator(solicitudes, 10)
     pagina = request.GET.get('pagina')
     solicitudes_pagina = paginador.get_page(pagina)
+    _contar_actores(solicitudes_pagina)
 
     return render(request, 'simulactores/solicitudes_admin.html', {
         'solicitudes': solicitudes_pagina,
+        'total_atencion': len(ids_atencion),
+        'filtro_atencion': FILTRO_ATENCION,
         'busqueda': busqueda,
         'filtro_estado': filtro_estado,
         'filtro_actor': filtro_actor,
