@@ -42,6 +42,15 @@
           {% endfor %}
         {% endif %}
 
+        {% if form.errors %}
+          <div class="alert alert-danger py-2" role="alert" id="resumen-errores" tabindex="-1">
+            <strong>No se pudo crear la cuenta.</strong> Revisa lo siguiente:
+            <ul class="mb-0 ps-3">
+              {% for campo in form %}{% for error in campo.errors %}<li>{{ campo.label }}: {{ error }}</li>{% endfor %}{% endfor %}
+            </ul>
+          </div>
+          <script>document.addEventListener('DOMContentLoaded', function () { var r = document.getElementById('resumen-errores'); if (r) { r.scrollIntoView({ block: 'center' }); r.focus(); } });</script>
+        {% endif %}
         {% if form.non_field_errors %}
           <div class="alert alert-danger py-2" role="alert">{{ form.non_field_errors }}</div>
         {% endif %}

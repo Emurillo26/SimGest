@@ -144,6 +144,7 @@
 
     function elegir(op) {
       select.value = op.valor;
+      input.value = op.valor ? op.texto : '';
       select.dispatchEvent(new Event('change', { bubbles: true }));
       cerrar();
     }
