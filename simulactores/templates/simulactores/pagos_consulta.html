@@ -74,7 +74,7 @@
                 <div><dt>{{ asignacion.solicitud.numero_solicitud }} · {{ asignacion.solicitud.fecha_evento|date:"d/m/Y" }}</dt><dd>₡{{ monto|floatformat:"2g" }} <small class="text-muted">({{ asignacion.desglose.horas|floatformat:"-2" }} h + {{ asignacion.desglose.preparacion|floatformat:"-2" }} h de preparación × ₡{{ asignacion.desglose.tarifa|floatformat:"2g" }})</small></dd></div>
                 {% endfor %}
               </dl>
-              {% if f.pago_existente %}<div class="small">Pago del período: <strong>{{ f.pago_existente.estado }}</strong>{% if f.pago_existente.referencia %} · ref. {{ f.pago_existente.referencia }}{% endif %}</div>{% endif %}
+              {% if f.pago_existente %}<div class="small">Pago del período: <strong>{{ f.pago_existente.estado }}</strong>{% if f.pago_existente.referencia %} · factura {{ f.pago_existente.referencia }}{% endif %}</div>{% endif %}
             </div>
           </details>
           {% endfor %}

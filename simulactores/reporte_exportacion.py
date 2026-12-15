@@ -96,7 +96,7 @@ def totales(resultado):
     ]
 
 
-ENCABEZADOS_DIFERENCIAS = ['Actor', 'Período del pago', 'Calculado', 'Pagado', 'Diferencia', 'Referencia']
+ENCABEZADOS_DIFERENCIAS = ['Actor', 'Período del pago', 'Calculado', 'Pagado', 'Diferencia', 'N.º de factura']
 
 
 def filas_diferencias(resultado):

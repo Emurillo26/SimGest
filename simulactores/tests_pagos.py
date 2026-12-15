@@ -195,7 +195,7 @@ class HU43BloqueosTests(BasePagos):
         self.ejecutada()
         for valor in ['', '   ']:
             r = self.pagar(referencia=valor)
-            self.assertContains(r, 'Indica la referencia del pago')
+            self.assertContains(r, 'Indica el número de factura del pago')
         self.assertFalse(Pago.objects.exists())
 
     def test_falta_la_fecha(self):

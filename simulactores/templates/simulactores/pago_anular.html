@@ -29,7 +29,7 @@
           <div><dt>Actor</dt><dd>{{ pago.actor.usuario.nombre }}</dd></div>
           <div><dt>Período</dt><dd>{{ pago.periodo_mes|stringformat:"02d" }}/{{ pago.periodo_anio }}</dd></div>
           <div><dt>Monto</dt><dd>₡{{ pago.monto_total|floatformat:2 }}</dd></div>
-          <div><dt>Referencia</dt><dd>{{ pago.referencia|default:"—" }}</dd></div>
+          <div><dt>N.º de factura</dt><dd>{{ pago.referencia|default:"—" }}</dd></div>
           <div><dt>Estado</dt><dd>{% include 'simulactores/_estado_badge.html' with estado=pago.estado %}</dd></div>
         </dl>
 

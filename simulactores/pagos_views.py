@@ -55,9 +55,9 @@ class _DatosDelPago(forms.Form):
         widget=forms.Select(attrs={'class': 'form-select'}),
     )
     referencia = forms.CharField(
-        label='Referencia', max_length=100,
-        error_messages={'required': 'Indica la referencia del pago.'},
-        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nº de transferencia, comprobante…'}),
+        label='N.º de factura', max_length=100,
+        error_messages={'required': 'Indica el número de factura del pago.'},
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej.: FAC-000123'}),
     )
 
     def clean_fecha_pago(self):

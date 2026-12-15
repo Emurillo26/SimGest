@@ -20,7 +20,7 @@
       <header class="panel-encabezado">
         <div>
           <h1>Pagos a actores</h1>
-          <p>Lleva el control de los pagos mensuales, con su referencia y su historial en la bitácora.</p>
+          <p>Lleva el control de los pagos mensuales, con su número de factura y su historial en la bitácora.</p>
         </div>
         <div class="d-flex gap-2">
           <a href="{% url 'simulactores:consulta_pagos' %}" class="btn btn-claro btn-pildora">Consultar pendientes</a>
@@ -74,7 +74,7 @@
               <thead>
                 <tr>
                   <th>Actor</th><th>Período</th><th class="col-monto">Monto</th><th>Método</th>
-                  <th>Referencia</th><th>Fecha de pago</th><th>Estado</th><th></th>
+                  <th>N.º de factura</th><th>Fecha de pago</th><th>Estado</th><th></th>
                 </tr>
               </thead>
               <tbody>
