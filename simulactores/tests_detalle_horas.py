@@ -20,7 +20,7 @@ class HU42DetalleHorasTests(BasePagos):
         r = self.client.get(self.url())
         self.assertEqual(r.status_code, 200)
         for texto in (a.solicitud.numero_solicitud, '05/11/2026', '09:00', '10:00',
-                      '1,00 h', '₡2500,00', '₡5000,00'):
+                      '1,00 h', '₡2.500,00', '₡5.000,00'):
             self.assertContains(r, texto)
 
     def test_usa_las_horas_reales_si_existen(self):
@@ -41,9 +41,9 @@ class HU42DetalleHorasTests(BasePagos):
         r = self.client.get(self.url())
         self.assertEqual(r.context['total_horas'], Decimal('2'))
         self.assertEqual(r.context['total_monto'], Decimal('11000.00'))
-        self.assertContains(r, '₡2500,00')
-        self.assertContains(r, '₡3000,00')
-        self.assertContains(r, '₡11000,00')
+        self.assertContains(r, '₡2.500,00')
+        self.assertContains(r, '₡3.000,00')
+        self.assertContains(r, '₡11.000,00')
 
     def test_solo_incluye_al_actor_y_el_periodo(self):
         otro = self.crear_actor('otro.detalle@simgest.com', 'Otro Actor')

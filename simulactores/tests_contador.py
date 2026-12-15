@@ -121,7 +121,7 @@ class C4PanelContadorTests(ContadorTests):
         self.assertEqual(r.context['totales']['horas'], Decimal('5.00'))
         self.assertEqual(r.context['totales']['monto'], Decimal('11000.00'))
         self.assertContains(r, 'Escuela A')
-        self.assertContains(r, '11000,00')
+        self.assertContains(r, '₡11.000,00')
 
     def test_las_simulaciones_sin_escuela_se_agrupan(self):
         self.ejecutada(None)

@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -49,7 +49,7 @@
 
         <div class="px-4 pb-2 pt-3 d-flex flex-wrap justify-content-between gap-2">
           <strong>{{ nombre_mes }} {{ anio }}</strong>
-          <span>Total pendiente de pago: <strong>₡{{ total_pendiente|floatformat:"2g" }}</strong></span>
+          <span>Total pendiente de pago: <strong>{{ total_pendiente|colones }}</strong></span>
         </div>
 
         {% if filas %}
@@ -58,7 +58,7 @@
           <details class="sol-card" {% if forloop.first %}open{% endif %}>
             <summary class="sol-fila" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto">
               <div class="sol-cliente"><div class="sol-cliente-txt"><strong>{{ f.actor.usuario.nombre }}</strong><span>{{ f.filas|length }} simulación{{ f.filas|length|pluralize:"es" }} ejecutada{{ f.filas|length|pluralize }}</span></div></div>
-              <div class="sol-folio"><strong>₡{{ f.total|floatformat:"2g" }}</strong><span>Monto del período</span></div>
+              <div class="sol-folio"><strong>{{ f.total|colones }}</strong><span>Monto del período</span></div>
               <div class="sol-estado">{% include 'simulactores/_estado_badge.html' with estado=f.situacion %}</div>
               <div class="sol-acciones">
                 {% if f.situacion == 'Pendiente' %}
@@ -71,7 +71,7 @@
               <div class="sol-detalle-titulo">Detalle del cálculo</div>
               <dl class="sol-detalle-datos" style="flex:1 1 100%">
                 {% for asignacion, monto in f.filas %}
-                <div><dt>{{ asignacion.solicitud.numero_solicitud }} · {{ asignacion.solicitud.fecha_evento|date:"d/m/Y" }}</dt><dd>₡{{ monto|floatformat:"2g" }} <small class="text-muted">({{ asignacion.desglose.horas|floatformat:"-2" }} h + {{ asignacion.desglose.preparacion|floatformat:"-2" }} h de preparación × ₡{{ asignacion.desglose.tarifa|floatformat:"2g" }})</small></dd></div>
+                <div><dt>{{ asignacion.solicitud.numero_solicitud }} · {{ asignacion.solicitud.fecha_evento|date:"d/m/Y" }}</dt><dd>{{ monto|colones }} <small class="text-muted">({{ asignacion.desglose.horas|floatformat:"-2" }} h + {{ asignacion.desglose.preparacion|floatformat:"-2" }} h de preparación × {{ asignacion.desglose.tarifa|colones }})</small></dd></div>
                 {% endfor %}
               </dl>
               {% if f.pago_existente %}<div class="small">Pago del período: <strong>{{ f.pago_existente.estado }}</strong>{% if f.pago_existente.referencia %} · factura {{ f.pago_existente.referencia }}{% endif %}</div>{% endif %}

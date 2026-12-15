@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -43,8 +43,8 @@
       <section class="panel-stats" aria-label="Resumen del mes">
         <article class="panel-stat"><span class="panel-numero">{{ totales.simulaciones }}</span><p>Simulaciones ejecutadas</p></article>
         <article class="panel-stat"><span class="panel-numero">{{ totales.horas|floatformat:2 }}</span><p>Horas</p></article>
-        <article class="panel-stat"><span class="panel-numero">₡{{ totales.monto|floatformat:2 }}</span><p>Monto a cobrar</p></article>
-        <article class="panel-stat"><span class="panel-numero">₡{{ resumen_pagos.pagado|floatformat:2 }}</span><p>Pagado a actores · pendiente ₡{{ resumen_pagos.pendiente|floatformat:2 }}</p></article>
+        <article class="panel-stat"><span class="panel-numero">{{ totales.monto|colones }}</span><p>Monto a cobrar</p></article>
+        <article class="panel-stat"><span class="panel-numero">{{ resumen_pagos.pagado|colones }}</span><p>Pagado a actores · pendiente {{ resumen_pagos.pendiente|colones }}</p></article>
       </section>
 
       <section class="panel-tabla" id="escuelas">
@@ -59,12 +59,12 @@
                     <td class="fw-semibold">{{ f.escuela }}</td>
                     <td class="text-end">{{ f.simulaciones }}</td>
                     <td class="text-end">{{ f.horas|floatformat:2 }}</td>
-                    <td class="col-monto text-end">₡{{ f.monto|floatformat:2 }}</td>
+                    <td class="col-monto text-end">{{ f.monto|colones }}</td>
                   </tr>
                 {% endfor %}
               </tbody>
               <tfoot>
-                <tr class="fw-bold"><td>Total</td><td class="text-end">{{ totales.simulaciones }}</td><td class="text-end">{{ totales.horas|floatformat:2 }}</td><td class="col-monto text-end">₡{{ totales.monto|floatformat:2 }}</td></tr>
+                <tr class="fw-bold"><td>Total</td><td class="text-end">{{ totales.simulaciones }}</td><td class="text-end">{{ totales.horas|floatformat:2 }}</td><td class="col-monto text-end">{{ totales.monto|colones }}</td></tr>
               </tfoot>
             </table>
           </div>
@@ -83,7 +83,7 @@
                 {% for pago in pagos %}
                   <tr>
                     <td class="fw-semibold">{{ pago.actor.usuario.nombre }}{% if pago.complementario %}<div class="small text-muted">Complementario</div>{% endif %}</td>
-                    <td class="col-monto text-end">₡{{ pago.monto_total|floatformat:2 }}</td>
+                    <td class="col-monto text-end">{{ pago.monto_total|colones }}</td>
                     <td>{{ pago.referencia|default:"—" }}</td>
                     <td>{{ pago.fecha_pago|date:"d/m/Y"|default:"—" }}</td>
                     <td>{% include 'simulactores/_estado_badge.html' with estado=pago.estado %}</td>

@@ -2,6 +2,7 @@ from django import template
 from django.utils.html import format_html
 
 from ..etiquetas_bitacora import etiqueta_campo as _etiqueta_campo
+from ..montos import formato_colones
 
 register = template.Library()
 
@@ -72,3 +73,9 @@ def avatar(usuario, clase, etiqueta='span'):
 def etiqueta_campo(campo):
     """P2-7: nombre legible de un campo de la bitácora («estado_pago» → «Estado del pago»)."""
     return _etiqueta_campo(campo)
+
+
+@register.filter
+def colones(valor):
+    """D-6 / P2-4: monto con el formato del sistema, «₡123.500,00»."""
+    return formato_colones(valor)

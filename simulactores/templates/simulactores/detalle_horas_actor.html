@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -34,8 +34,8 @@
             <div class="etiqueta">Horas de simulación ({{ total_horas_pago|floatformat:2 }} h pagables)</div>
           </div>
           <div class="resumen-item">
-            <div class="valor">₡{{ total_monto|floatformat:2 }}</div>
-            <div class="etiqueta">Monto total · pendiente ₡{{ total_pendiente|floatformat:2 }}</div>
+            <div class="valor">{{ total_monto|colones }}</div>
+            <div class="etiqueta">Monto total · pendiente {{ total_pendiente|colones }}</div>
           </div>
         </div>
 
@@ -58,8 +58,8 @@
                     <td>{{ fila.desglose.horas|floatformat:2 }} h</td>
                     <td>{{ fila.desglose.preparacion|floatformat:0 }} h</td>
                     <td>{{ fila.desglose.horas_pago|floatformat:2 }} h</td>
-                    <td class="col-monto">₡{{ fila.desglose.tarifa|floatformat:2 }}</td>
-                    <td class="col-monto">₡{{ fila.desglose.monto|floatformat:2 }}</td>
+                    <td class="col-monto">{{ fila.desglose.tarifa|colones }}</td>
+                    <td class="col-monto">{{ fila.desglose.monto|colones }}</td>
                     <td>{{ fila.estado_pago }}</td>
                   </tr>
                 {% endfor %}
@@ -71,7 +71,7 @@
                   <td></td>
                   <td>{{ total_horas_pago|floatformat:2 }} h</td>
                   <td></td>
-                  <td class="col-monto">₡{{ total_monto|floatformat:2 }}</td>
+                  <td class="col-monto">{{ total_monto|colones }}</td>
                   <td></td>
                 </tr>
               </tfoot>

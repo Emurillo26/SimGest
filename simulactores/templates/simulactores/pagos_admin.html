@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -82,7 +82,7 @@
                   <tr>
                     <td class="fw-semibold">{{ pago.actor.usuario.nombre }}</td>
                     <td>{{ pago.periodo_mes|stringformat:"02d" }}/{{ pago.periodo_anio }}{% if pago.complementario %}<div class="small text-muted">Complementario</div>{% endif %}</td>
-                    <td class="col-monto">₡{{ pago.monto_total|floatformat:2 }}{% if pago.monto_calculado is not None and pago.monto_calculado != pago.monto_total %}<div class="small text-muted">Calculado: ₡{{ pago.monto_calculado|floatformat:2 }}</div>{% endif %}</td>
+                    <td class="col-monto">{{ pago.monto_total|colones }}{% if pago.monto_calculado is not None and pago.monto_calculado != pago.monto_total %}<div class="small text-muted">Calculado: {{ pago.monto_calculado|colones }}</div>{% endif %}</td>
                     <td>{{ pago.metodo_pago|default:"—" }}</td>
                     <td>{{ pago.referencia|default:"—" }}</td>
                     <td>{{ pago.fecha_pago|date:"d/m/Y"|default:"—" }}</td>

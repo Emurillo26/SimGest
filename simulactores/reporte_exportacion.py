@@ -5,6 +5,11 @@ así que respeta el período (semana, mes o trimestre) y el filtro por actor.
 """
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
+
+from .montos import formato_colones
+
+CARPETA_FUENTES = Path(__file__).resolve().parent / 'static' / 'simulactores' / 'fonts'
 
 COLOR_MARCA = '79242F'
 NOTA_CALCULO = (
@@ -253,6 +258,29 @@ def generar_excel(resultado):
 
 # --- PDF ---------------------------------------------------------------------
 
+def _fuentes_pdf():
+    """Registra DejaVu Sans, que sí trae el símbolo ₡ (Helvetica no lo tiene).
+
+    Devuelve (normal, negrita). Si las fuentes no están, usa Helvetica.
+    """
+    from reportlab.lib.fonts import addMapping
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+
+    if 'SimGest' in pdfmetrics.getRegisteredFontNames():
+        return 'SimGest', 'SimGest-Negrita'
+    try:
+        pdfmetrics.registerFont(TTFont('SimGest', str(CARPETA_FUENTES / 'DejaVuSans.ttf')))
+        pdfmetrics.registerFont(TTFont('SimGest-Negrita', str(CARPETA_FUENTES / 'DejaVuSans-Bold.ttf')))
+    except Exception:
+        return 'Helvetica', 'Helvetica-Bold'
+    addMapping('SimGest', 0, 0, 'SimGest')
+    addMapping('SimGest', 1, 0, 'SimGest-Negrita')
+    addMapping('SimGest', 0, 1, 'SimGest')
+    addMapping('SimGest', 1, 1, 'SimGest-Negrita')
+    return 'SimGest', 'SimGest-Negrita'
+
+
 def generar_pdf(resultado):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -260,14 +288,21 @@ def generar_pdf(resultado):
     from reportlab.lib.units import cm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+    fuente, fuente_negrita = _fuentes_pdf()
+
     def colones(valor):
-        # Helvetica no trae el símbolo ₡, por eso el PDF usa el código CRC.
-        return f"CRC {_decimal(valor):,.2f}"
+        # D-6: mismo formato que las pantallas («₡123.500,00»).
+        if fuente == 'Helvetica':
+            return formato_colones(valor, simbolo='CRC ')
+        return formato_colones(valor)
 
     def horas(valor):
         return f"{_decimal(valor):.2f}"
 
     estilos = getSampleStyleSheet()
+    for estilo in estilos.byName.values():
+        if hasattr(estilo, 'fontName'):
+            estilo.fontName = fuente_negrita if 'Bold' in estilo.fontName else fuente
     marca = colors.HexColor(f'#{COLOR_MARCA}')
     celda = ParagraphStyle('celda', parent=estilos['Normal'], fontSize=8, leading=9.5)
     nota = ParagraphStyle('nota', parent=estilos['Normal'], fontSize=8, textColor=colors.HexColor('#555555'))
@@ -277,7 +312,8 @@ def generar_pdf(resultado):
         reglas = [
             ('BACKGROUND', (0, 0), (-1, 0), marca),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTNAME', (0, 0), (-1, -1), fuente),
+            ('FONTNAME', (0, 0), (-1, 0), fuente_negrita),
             ('FONTSIZE', (0, 0), (-1, -1), 8),
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('GRID', (0, 0), (-1, -1), 0.3, colors.grey),
@@ -285,10 +321,10 @@ def generar_pdf(resultado):
         ]
         for i in filas_subtotal:
             reglas += [('BACKGROUND', (0, i), (-1, i), colors.HexColor('#E6EEF2')),
-                       ('FONTNAME', (0, i), (-1, i), 'Helvetica-Bold')]
+                       ('FONTNAME', (0, i), (-1, i), fuente_negrita)]
         if con_total:
             reglas += [('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#D5E1E8')),
-                       ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold')]
+                       ('FONTNAME', (0, -1), (-1, -1), fuente_negrita)]
         return TableStyle(reglas)
 
     salida = BytesIO()
@@ -316,6 +352,7 @@ def generar_pdf(resultado):
     tabla.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#F3F6F8')),
         ('GRID', (0, 0), (-1, -1), 0.3, colors.grey),
+        ('FONTNAME', (0, 0), (-1, -1), fuente),
         ('FONTSIZE', (0, 0), (-1, -1), 9),
         ('ALIGN', (0, 1), (-1, 1), 'CENTER'),
     ]))
@@ -384,7 +421,7 @@ def generar_pdf(resultado):
 
     def pie(lienzo, documento):
         lienzo.saveState()
-        lienzo.setFont('Helvetica', 7.5)
+        lienzo.setFont(fuente, 7.5)
         lienzo.setFillColor(colors.grey)
         lienzo.drawString(1.2 * cm, 0.7 * cm, f"SimGest · {resultado['etiqueta']}")
         lienzo.drawRightString(landscape(A4)[0] - 1.2 * cm, 0.7 * cm, f'Página {documento.page}')

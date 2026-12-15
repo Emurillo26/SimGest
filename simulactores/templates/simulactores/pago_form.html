@@ -1,4 +1,4 @@
-{% load static %}
+{% load static simulactores_extras %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -67,10 +67,10 @@
             {% if pendiente %}
               <div class="alert {% if pendiente.total > 0 %}alert-info{% else %}alert-warning{% endif %} mb-3" role="status">
                 {% if pendiente.filas %}
-                  <strong>{{ pendiente.actor.usuario.nombre }} tiene ₡{{ pendiente.total|floatformat:2 }} pendientes en {{ pendiente.mes }} {{ pendiente.anio }}.</strong>
+                  <strong>{{ pendiente.actor.usuario.nombre }} tiene {{ pendiente.total|colones }} pendientes en {{ pendiente.mes }} {{ pendiente.anio }}.</strong>
                   <ul class="mb-0 mt-2">
                     {% for asignacion, monto in pendiente.filas %}
-                      <li>{{ asignacion.solicitud.numero_solicitud }} · {{ asignacion.solicitud.fecha_evento|date:"d/m/Y" }} · ₡{{ monto|floatformat:2 }} <small>({{ asignacion.desglose.horas|floatformat:"-2" }} h + {{ asignacion.desglose.preparacion|floatformat:"-2" }} h de preparación × ₡{{ asignacion.desglose.tarifa|floatformat:2 }})</small></li>
+                      <li>{{ asignacion.solicitud.numero_solicitud }} · {{ asignacion.solicitud.fecha_evento|date:"d/m/Y" }} · {{ monto|colones }} <small>({{ asignacion.desglose.horas|floatformat:"-2" }} h + {{ asignacion.desglose.preparacion|floatformat:"-2" }} h de preparación × {{ asignacion.desglose.tarifa|colones }})</small></li>
                     {% endfor %}
                   </ul>
                 {% elif pendiente.pago_existente.estado == 'Pagado' %}

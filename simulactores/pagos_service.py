@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 
 from .models import Actor, Asignacion, Pago, TarifaModalidad
+from .montos import formato_colones
 from .utils import registrar_cambios
 
 CENTAVOS = Decimal('0.01')
@@ -291,7 +292,7 @@ def registrar_pago(*, actor, mes, anio, monto, fecha_pago, metodo, referencia,
             )
         if monto != pendiente and not confirmar_diferencia:
             raise MontoDistintoError(
-                f'El monto ingresado (₡{monto:,.2f}) es distinto al calculado (₡{pendiente:,.2f}). '
+                f'El monto ingresado ({formato_colones(monto)}) es distinto al calculado ({formato_colones(pendiente)}). '
                 'Si es correcto, marca «Confirmo el monto» y vuelve a registrar.'
             )
 
