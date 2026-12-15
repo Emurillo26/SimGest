@@ -1065,6 +1065,16 @@ def mis_solicitudes_view(request):
     solicitudes = todas.select_related('escenario').order_by('-fecha_solicitud')
     if estado_activo:
         solicitudes = solicitudes.filter(estado=estado_activo)
+    # Buscador por folio o palabra clave (mockup «Mis solicitudes»).
+    busqueda = request.GET.get('q', '').strip()[:100]
+    if busqueda:
+        solicitudes = solicitudes.filter(
+            Q(numero_solicitud__icontains=busqueda)
+            | Q(tipo_simulacion__icontains=busqueda)
+            | Q(escenario__nombre__icontains=busqueda)
+            | Q(ubicacion__icontains=busqueda)
+            | Q(observaciones__icontains=busqueda)
+        )
     if desde:
         solicitudes = solicitudes.filter(fecha_evento__gte=desde)
     if hasta:
@@ -1091,6 +1101,7 @@ def mis_solicitudes_view(request):
         'total': total,
         'filtro': filtro,
         'estado_activo': estado_activo,
+        'busqueda': busqueda,
         'desde': desde.isoformat() if desde else '',
         'hasta': hasta.isoformat() if hasta else '',
         'hay_filtros': bool(estado_activo or desde or hasta),

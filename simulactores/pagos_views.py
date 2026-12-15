@@ -10,6 +10,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -250,8 +251,18 @@ def pagos_admin_view(request):
     if estado in Pago.Estado.values:
         pagos = pagos.filter(estado=estado)
 
+    # Totales de lo que se está viendo (con los filtros aplicados); los anulados no cuentan.
+    sumas = pagos.aggregate(
+        pagado=Sum('monto_total', filter=Q(estado=Pago.Estado.PAGADO)),
+        pendiente=Sum('monto_total', filter=Q(estado=Pago.Estado.PENDIENTE)),
+    )
+    pagado = sumas['pagado'] or Decimal('0.00')
+    pendiente = sumas['pendiente'] or Decimal('0.00')
+    totales = {'total': pagado + pendiente, 'pagado': pagado, 'pendiente': pendiente}
+
     pagos = Paginator(pagos, 10).get_page(request.GET.get('pagina'))
     return render(request, 'simulactores/pagos_admin.html', {
+        'totales': totales,
         'puede_anular': request.user.rol.nombre == 'Administrador',
         'pagos': pagos,
         'pagina': pagos,

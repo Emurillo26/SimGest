@@ -35,15 +35,19 @@
         </section>
       {% else %}
         <nav class="tabs-filtro" aria-label="Filtrar por estado">
-          <a class="tab-filtro{% if not estado_activo %} activa{% endif %}" href="?desde={{ desde }}&hasta={{ hasta }}">Todas<span class="contador">{{ total }}</span></a>
+          <a class="tab-filtro{% if not estado_activo %} activa{% endif %}" href="?desde={{ desde }}&hasta={{ hasta }}&q={{ busqueda|urlencode }}">Todas<span class="contador">{{ total }}</span></a>
           {% for p in pestanas %}
-            <a class="tab-filtro{% if estado_activo == p.valor %} activa{% endif %}" href="?estado={{ p.valor|urlencode }}&desde={{ desde }}&hasta={{ hasta }}">{{ p.etiqueta }}<span class="contador">{{ p.cantidad }}</span></a>
+            <a class="tab-filtro{% if estado_activo == p.valor %} activa{% endif %}" href="?estado={{ p.valor|urlencode }}&desde={{ desde }}&hasta={{ hasta }}&q={{ busqueda|urlencode }}">{{ p.etiqueta }}<span class="contador">{{ p.cantidad }}</span></a>
           {% endfor %}
         </nav>
 
         <section class="caja">
           <form method="get" class="barra-filtros">
             <input type="hidden" name="estado" value="{{ estado_activo }}">
+            <div class="buscador">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input type="search" name="q" class="form-control" value="{{ busqueda }}" placeholder="Buscar por folio, evento o palabra clave…" aria-label="Buscar solicitud">
+            </div>
             <label class="campo-filtro">Fecha del evento, desde
               <input type="date" name="desde" class="form-control" value="{{ filtro.desde.value|default_if_none:'' }}">
             </label>
@@ -73,15 +77,15 @@
           <nav aria-label="Paginación">
             <ul class="pagination">
               {% if solicitudes.has_previous %}
-                <li class="page-item"><a class="page-link" href="?pagina={{ solicitudes.previous_page_number }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}">Anterior</a></li>
+                <li class="page-item"><a class="page-link" href="?pagina={{ solicitudes.previous_page_number }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}&q={{ busqueda|urlencode }}">Anterior</a></li>
               {% endif %}
               {% for num in solicitudes.paginator.page_range %}
                 <li class="page-item {% if num == solicitudes.number %}active{% endif %}">
-                  <a class="page-link" href="?pagina={{ num }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}">{{ num }}</a>
+                  <a class="page-link" href="?pagina={{ num }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}&q={{ busqueda|urlencode }}">{{ num }}</a>
                 </li>
               {% endfor %}
               {% if solicitudes.has_next %}
-                <li class="page-item"><a class="page-link" href="?pagina={{ solicitudes.next_page_number }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}">Siguiente</a></li>
+                <li class="page-item"><a class="page-link" href="?pagina={{ solicitudes.next_page_number }}&estado={{ estado_activo|urlencode }}&desde={{ desde }}&hasta={{ hasta }}&q={{ busqueda|urlencode }}">Siguiente</a></li>
               {% endif %}
             </ul>
           </nav>
@@ -93,7 +97,7 @@
             <div class="vacio-grande">
               <div class="vacio-icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></div>
               <strong>No hay solicitudes que coincidan</strong>
-              <p>Cambia el estado o el rango de fechas para ver otros resultados.</p>
+              <p>Cambia la búsqueda, el estado o el rango de fechas para ver otros resultados.</p>
               <a href="{% url 'simulactores:mis_solicitudes' %}" class="btn btn-claro btn-pildora">Limpiar filtros</a>
             </div>
           {% endif %}

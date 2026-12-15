@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
+  <link href="{% static 'simulactores/css/pagos.css' %}" rel="stylesheet">
   <script src="{% static 'simulactores/js/select_buscable.js' %}" defer></script>
   <script src="{% static 'simulactores/js/selector_anio.js' %}" defer></script>
   {% include 'simulactores/_tema.html' %}
@@ -67,6 +68,12 @@
             <a href="{% url 'simulactores:pagos_admin' %}" class="btn btn-claro btn-pildora">Limpiar</a>
           </div>
         </form>
+
+        <div class="pagos-totales" aria-label="Totales de los pagos mostrados">
+          <div><span>{% if filtro.mes and filtro.anio %}Total del período{% else %}Total{% endif %}</span><strong>{{ totales.total|colones }}</strong></div>
+          <div><span>Pagado</span><strong>{{ totales.pagado|colones }}</strong></div>
+          <div><span>Pendiente</span><strong>{{ totales.pendiente|colones }}</strong></div>
+        </div>
 
         {% if pagos %}
           <div class="table-responsive">

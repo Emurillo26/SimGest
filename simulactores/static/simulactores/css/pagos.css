@@ -25,3 +25,14 @@
 
 html[data-tema="oscuro"] .pago-tabla tfoot th { border-top-color: #e8eef2; }
 html[data-tema="oscuro"] .link-cancelar { color: #f0c9cf; }
+
+/* Totales de la lista de pagos (mockup «Pagos a actores») */
+.pagos-totales { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 4px 16px 16px; border: 1px solid #e1e9ef; border-radius: 14px; background: #f6f9fc; }
+.pagos-totales > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; }
+.pagos-totales > div + div { border-left: 1px solid #e1e9ef; }
+.pagos-totales span { font-size: .8rem; color: var(--gris-azul); }
+.pagos-totales strong { font-size: 1.25rem; color: var(--vino-oscuro); }
+@media (max-width: 560px) { .pagos-totales { grid-template-columns: 1fr; } .pagos-totales > div + div { border-left: 0; border-top: 1px solid #e1e9ef; } }
+html[data-tema="oscuro"] .pagos-totales { background: #1a242b; border-color: #2d3a44; }
+html[data-tema="oscuro"] .pagos-totales > div + div { border-color: #2d3a44; }
+html[data-tema="oscuro"] .pagos-totales strong { color: #f1d7db; }
