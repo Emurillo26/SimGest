@@ -1,0 +1,10 @@
+[Unit]
+Description=SimGest: cerrar solicitudes cuya hora de fin ya pasó (regla D-5)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=simgest
+Group=simgest
+WorkingDirectory=/var/www/simgest/app
+ExecStart=/var/www/simgest/venv/bin/python manage.py marcar_solicitudes_vencidas
