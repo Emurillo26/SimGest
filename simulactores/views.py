@@ -28,6 +28,7 @@ from .models import (
     Solicitud, SolicitudDocumento, TipoSimulacion, Usuario,
 )
 from . import asignacion_posterior, asignacion_service, reporte_escuelas
+from .etiquetas_bitacora import etiqueta_campo, valor_legible
 from .actor_propio import PerfilActorForm, valores_actor
 from .permisos import modulo_requerido
 from .signals import _resumen as _resumen_solicitud
@@ -458,7 +459,9 @@ def bitacora_actividad_view(request):
                 if timezone.is_naive(fecha_hora):
                     fecha_hora = timezone.make_aware(fecha_hora)
             else:
-                fecha_hora = a.fecha
+                fecha_hora = datetime.combine(a.fecha, datetime.min.time())
+                if timezone.is_naive(fecha_hora):
+                    fecha_hora = timezone.make_aware(fecha_hora)
             eventos.append({
                 'fecha': fecha_hora,
                 'usuario': a.usuario,
@@ -474,7 +477,10 @@ def bitacora_actividad_view(request):
     if filtro_tipo in ('', 'cambio'):
         for b in cambios:
             if b.campo_modificado:
-                detalle = f'{b.campo_modificado}: {b.valor_anterior or "—"} → {b.valor_nuevo or "—"}'
+                detalle = (
+                    f'{etiqueta_campo(b.campo_modificado)}: '
+                    f'{valor_legible(b.valor_anterior)} → {valor_legible(b.valor_nuevo)}'
+                )
             else:
                 detalle = b.accion
             eventos.append({
@@ -1127,6 +1133,21 @@ def crear_solicitud_view(request):
     return render(request, 'simulactores/solicitud_form.html', {'form': form})
 
 
+def _actores_para_el_cliente(solicitud):
+    """M01: actores que el cliente ve en su solicitud.
+
+    Solo los vigentes o ya ejecutados; los rechazados y cancelados son
+    parte del trabajo interno del administrador y no se le muestran.
+    """
+    return solicitud.asignaciones.filter(
+        estado__in=(
+            Asignacion.Estado.PENDIENTE,
+            Asignacion.Estado.CONFIRMADA,
+            Asignacion.Estado.EJECUTADA,
+        )
+    ).select_related('actor__usuario').order_by('id_asignacion')
+
+
 def _obtener_solicitud_del_cliente(request, solicitud_uuid):
 
     return get_object_or_404(Solicitud, uuid=solicitud_uuid, cliente=request.user)
@@ -1142,6 +1163,7 @@ def detalle_solicitud_view(request, solicitud_uuid):
 
     return render(request, 'simulactores/solicitud_detalle.html', {
         'solicitud': solicitud,
+        'actores_asignados': _actores_para_el_cliente(solicitud),
         'rechazar_form': RechazarEscenarioForm(),
         'cancelar_form': CancelarSolicitudForm(),
     })
@@ -1235,6 +1257,7 @@ def rechazar_escenario_view(request, solicitud_uuid):
 
     return render(request, 'simulactores/solicitud_detalle.html', {
         'solicitud': solicitud,
+        'actores_asignados': _actores_para_el_cliente(solicitud),
         'rechazar_form': form,
         'cancelar_form': CancelarSolicitudForm(),
         'mostrar_modal_rechazo': True,

@@ -91,7 +91,7 @@
                     <span class="estado estado-ca"><i></i>{{ e.resultado|default:"—" }}</span>
                   {% endif %}
                 </td>
-                <td class="text-nowrap">{{ e.fecha }}</td>
+                <td class="text-nowrap">{{ e.fecha|date:"d/m/Y" }}<div class="panel-sub">{{ e.fecha|date:"g:i a" }}</div></td>
                 <td class="texto-ip">{{ e.ip|default:"—" }}</td>
               </tr>
               {% endfor %}

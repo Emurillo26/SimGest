@@ -1,6 +1,8 @@
 from django import template
 from django.utils.html import format_html
 
+from ..etiquetas_bitacora import etiqueta_campo as _etiqueta_campo
+
 register = template.Library()
 
 # Flujo real de una solicitud (models.Solicitud.Estado), en orden.
@@ -64,3 +66,9 @@ def avatar(usuario, clase, etiqueta='span'):
         )
     inicial = (getattr(usuario, 'nombre', '') or '?')[:1].upper()
     return format_html('<{0} class="{1}" aria-hidden="true">{2}</{0}>', etiqueta, clase, inicial)
+
+
+@register.filter
+def etiqueta_campo(campo):
+    """P2-7: nombre legible de un campo de la bitácora («estado_pago» → «Estado del pago»)."""
+    return _etiqueta_campo(campo)

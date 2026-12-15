@@ -55,14 +55,26 @@
               <dl class="dl-filas">
                 <dt>Escenario</dt><dd>{{ solicitud.escenario.nombre }}</dd>
                 <dt>Descripción</dt><dd>{{ solicitud.escenario.descripcion|default:"—" }}</dd>
-                {% for asignacion in solicitud.asignaciones.all %}
-                  <dt>Perfil del actor asignado</dt><dd>{{ asignacion.actor.usuario.nombre }}</dd>
-                  <dt>Estado de la asignación</dt><dd>{{ asignacion.estado }}</dd>
-                {% endfor %}
               </dl>
             </section>
           {% elif solicitud.estado == 'Pendiente' %}
             <div class="alert alert-info mb-0">Tu solicitud está Pendiente: será atendida próximamente por el equipo administrativo.</div>
+          {% endif %}
+
+          {% if actores_asignados %}
+            <section class="caja" aria-labelledby="titulo-actores">
+              <div class="caja-titulo"><h2 id="titulo-actores">Actores asignados</h2></div>
+              <ul class="lista-actores-cliente">
+                {% for asignacion in actores_asignados %}
+                  <li>
+                    <div class="actor-mini">{% avatar asignacion.actor.usuario 'avatar-mini' %}<div><strong>{{ asignacion.actor.usuario.nombre }}</strong><small>{{ asignacion.get_estado_display }}</small></div></div>
+                    {% include 'simulactores/_estado_badge.html' with estado=asignacion.estado %}
+                  </li>
+                {% endfor %}
+              </ul>
+            </section>
+          {% elif solicitud.estado == 'Aprobada' %}
+            <div class="alert alert-info mb-0">El escenario está aprobado. Pronto asignaremos al actor o actores de tu simulación.</div>
           {% endif %}
 
           {% if solicitud.esperando_aprobacion_cliente %}

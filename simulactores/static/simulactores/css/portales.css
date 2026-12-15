@@ -178,3 +178,13 @@
 .confirmar-peligro { background: #b3261e; border-color: #b3261e; color: #fff; }
 .confirmar-peligro:hover, .confirmar-peligro:focus-visible { background: #8f1d17; border-color: #8f1d17; color: #fff; }
 
+
+
+/* M01: actores asignados en el detalle de la solicitud del cliente */
+.lista-actores-cliente { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lista-actores-cliente li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,.06); }
+.lista-actores-cliente li:last-child { border-bottom: 0; }
+.lista-actores-cliente .actor-mini { display: flex; align-items: center; gap: 10px; }
+.lista-actores-cliente .actor-mini small { display: block; color: var(--gris-azul); font-size: .8rem; }
+.lista-actores-cliente .avatar-mini { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--celeste-claro); color: var(--vino-oscuro); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; }
+.lista-actores-cliente .avatar-mini img { width: 100%; height: 100%; object-fit: cover; }
