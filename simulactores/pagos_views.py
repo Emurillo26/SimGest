@@ -304,9 +304,11 @@ def consulta_pendiente_view(request):
 def registrar_pago_view(request):
     pendiente = None
     pedir_confirmacion_monto = False
+    error_consulta = ''
 
     if request.method == 'POST':
         # «Consultar pendiente» solo calcula y rellena el monto; no guarda nada.
+        # P1-5: el botón lleva formnovalidate, así que no exige el monto ni los demás datos.
         if request.POST.get('accion') == 'calcular':
             inicial = {campo: request.POST.get(campo) for campo in PagoForm.base_fields}
             periodo = _leer_periodo(request.POST)
@@ -314,6 +316,8 @@ def registrar_pago_view(request):
                 pendiente = _contexto_pendiente(*periodo)
                 if pendiente['total'] > 0:
                     inicial['monto'] = pendiente['total']
+            else:
+                error_consulta = 'Para consultar el monto pendiente elige el actor, el mes y el año.'
             form = PagoForm(initial=inicial)
         else:
             form = PagoForm(request.POST)
@@ -352,6 +356,7 @@ def registrar_pago_view(request):
     return render(request, 'simulactores/pago_form.html', {
         'form': form, 'pendiente': pendiente, 'pago': None,
         'pedir_confirmacion_monto': pedir_confirmacion_monto,
+        'error_consulta': error_consulta,
     })
 
 

@@ -126,6 +126,25 @@ class HU43CalculoPendienteTests(BasePagos):
         r = self.client.post(self.url, self.datos(accion='calcular'))
         self.assertContains(r, 'no tiene monto pendiente')
 
+    def test_p1_5_boton_consultar_no_exige_el_monto(self):
+        """P1-5: el botón lleva formnovalidate y el servidor consulta sin monto ni factura."""
+        r = self.client.get(self.url)
+        self.assertContains(r, 'value="calcular" formnovalidate')
+        self.ejecutada()
+        datos = self.datos(accion='calcular', monto='', referencia='', fecha_pago='', metodo_pago='')
+        r = self.client.post(self.url, datos)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'tiene ₡5.000,00 pendientes')
+        self.assertContains(r, 'value="5000.00"')
+        self.assertNotContains(r, 'Indica el número de factura del pago')
+        self.assertFalse(Pago.objects.exists())
+
+    def test_p1_5_consultar_sin_actor_avisa_que_falta(self):
+        r = self.client.post(self.url, self.datos(accion='calcular', actor='', monto=''))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'elige el actor, el mes y el año')
+        self.assertFalse(Pago.objects.exists())
+
 
 class HU43RegistroExitosoTests(BasePagos):
 
