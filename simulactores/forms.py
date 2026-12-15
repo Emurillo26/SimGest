@@ -45,6 +45,27 @@ def usuario_duplicado_por_telefono(telefono, excluir_pk=None):
 
 
 
+# P1-2: dominios mal escritos frecuentes y el dominio correcto que se sugiere.
+DOMINIOS_MAL_ESCRITOS = {
+    'gmmail.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com',
+    'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com',
+    'gmail.con': 'gmail.com', 'gmaill.com': 'gmail.com',
+    'hotmial.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmal.com': 'hotmail.com',
+    'hotmail.con': 'hotmail.com', 'homtail.com': 'hotmail.com',
+    'outlok.com': 'outlook.com', 'outloo.com': 'outlook.com', 'outlook.con': 'outlook.com',
+    'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+}
+
+
+def sugerir_dominio_correo(email):
+    """Si el correo termina en un dominio mal escrito conocido, devuelve el correo corregido."""
+    if '@' not in email:
+        return None
+    usuario, dominio = email.rsplit('@', 1)
+    correcto = DOMINIOS_MAL_ESCRITOS.get(dominio.strip().lower())
+    return f'{usuario}@{correcto}' if correcto else None
+
+
 class RegistroClienteForm(forms.Form):
     """
     Formulario público de registro (HU: Registro de clientes).
@@ -105,6 +126,12 @@ class RegistroClienteForm(forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
+
+        sugerido = sugerir_dominio_correo(email)
+        if sugerido:
+            raise forms.ValidationError(
+                f"El dominio del correo parece mal escrito. ¿Quisiste escribir {sugerido}?"
+            )
 
         if Usuario.objects.filter(
             email__iexact=email
