@@ -150,7 +150,13 @@
 
       <section class="caja">
         <div class="caja-titulo"><h2>Escenario enviado por el cliente</h2></div>
+        {% with faltan=solicitud.datos_cliente_faltantes %}
+        {% if faltan %}
+        <p class="panel-sub">El cliente todavía no ha enviado: {{ faltan|join:", " }}.</p>
+        {% else %}
         <p class="panel-sub">El cliente completó toda la información de su escenario. Revísala y, si todo está correcto, aprueba la solicitud para asignar actores.</p>
+        {% endif %}
+        {% endwith %}
         <dl class="row mb-0">
           <dt class="col-sm-4">Escuela</dt><dd class="col-sm-8">{{ solicitud.escuela.nombre|default:"—" }}</dd>
           <dt class="col-sm-4">Tipo de simulación</dt><dd class="col-sm-8">{{ solicitud.tipo_simulacion }}</dd>

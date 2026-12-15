@@ -442,6 +442,15 @@ class Solicitud(models.Model):
             and timezone.now() > self.fecha_limite_aprobacion
         )
 
+    def datos_cliente_faltantes(self):
+        """Qué falta de lo que el cliente debe enviar (escuela y documentos, T05 y T06)."""
+        faltan = []
+        if not self.escuela_id:
+            faltan.append('la escuela')
+        if not self.documentos.exists():
+            faltan.append('los documentos (guion y material)')
+        return faltan
+
     def requiere_atencion(self, ahora=None):
         """D-5: Aprobada, con Actor Asignado o Confirmada cuya simulación ya terminó.
 
