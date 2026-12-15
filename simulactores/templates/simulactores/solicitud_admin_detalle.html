@@ -154,7 +154,7 @@
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Esta solicitud ya se puede aprobar. Puedes aprobarla y asignar el actor en un solo paso.</span>
           <span class="d-flex flex-wrap gap-2"><a href="{% url 'simulactores:asignar_actor' solicitud.uuid %}" class="btn btn-granate btn-pildora">Aprobar y asignar actor</a></span>
         </div>
-        {% elif solicitud.estado != 'Aprobada' %}
+        {% elif solicitud.estado == 'Pendiente' or solicitud.estado == 'En Revisión' %}
           <p class="panel-sub mb-0 mt-3">Podrá asignar actores cuando el cliente apruebe el escenario y la solicitud esté aprobada.</p>
         {% endif %}
       </section>
@@ -176,6 +176,7 @@
         </dl>
       </section>
 
+      {% if transiciones_permitidas %}
       <details class="caja sd-otros-estados">
         <summary><h2>Otros cambios de estado</h2><span class="panel-sub">Para casos especiales; el panel «Siguiente paso» muestra el camino normal.</span></summary>
         {% if transiciones_permitidas %}
@@ -214,6 +215,7 @@
           <p class="mb-0 mt-2"><strong>Motivo de la cancelación:</strong> {{ solicitud.motivo_cancelacion }}</p>
         {% endif %}
       </details>
+      {% endif %}
 
       <section class="caja">
         <div class="sd-titulo"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial de la solicitud</h2></div>
