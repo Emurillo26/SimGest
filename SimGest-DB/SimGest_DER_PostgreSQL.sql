@@ -1,23 +1,23 @@
 -- =========================================================
--- SimGest - Script de base de datos (PostgreSQL 16)
--- Generado con pg_dump a partir de las migraciones de Django (hasta 0020).
--- Contiene la estructura completa y los datos de referencia (roles, escuelas, tarifas).
+-- SimGest - Script de base de datos (PostgreSQL)
+-- Generado con pg_dump 16.16 el 2026-12-16 03:56 a partir de la base actual.
+-- Contiene la estructura completa y los datos de referencia (roles, categorías,
+-- habilidades, escuelas y tarifas por modalidad).
 -- NO incluye usuarios, solicitudes ni pagos.
 --
 -- Uso en una base vacía:
---   CREATE DATABASE simgest_db ENCODING 'UTF8';
---   psql -U postgres -d simgest_db -f SimGest_DER_PostgreSQL.sql
---   python manage.py migrate      -- crea los permisos internos de Django y deja todo al día
--- Después, crea la cuenta administradora con: python manage.py createsuperuser
+--   CREATE DATABASE simgest ENCODING 'UTF8';
+--   psql -U postgres -d simgest -f SimGest_DER_PostgreSQL.sql
+--   python manage.py migrate      -- deja todo al día y crea las cuentas de desarrollo
 -- =========================================================
-
 --
 -- PostgreSQL database dump
 --
 
+\restrict 3JBwJnKm7fdQwnajRpEvSO4GeO3CIgaupTdMwOZzRpS0lZBkEvOFfO12F5pFESo
 
--- Dumped from database version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
--- Dumped by pg_dump version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+-- Dumped from database version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+-- Dumped by pg_dump version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -29,6 +29,8 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
@@ -1808,101 +1810,151 @@ ALTER TABLE ONLY public.usuario_user_permissions
 -- PostgreSQL database dump complete
 --
 
+\unrestrict 3JBwJnKm7fdQwnajRpEvSO4GeO3CIgaupTdMwOZzRpS0lZBkEvOFfO12F5pFESo
 
-
--- ---------------------------------------------------------
--- Datos de referencia
--- ---------------------------------------------------------
 --
 -- PostgreSQL database dump
 --
 
+\restrict gx8AIBGSDp3X31gnnSzn8FHFy2UJiFjOzbhqFbegHMhb0yBDqkjAQFOIOkuiCbh
 
--- Dumped from database version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
--- Dumped by pg_dump version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+-- Dumped from database version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+-- Dumped by pg_dump version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Data for Name: categoria; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.categoria VALUES (1, 'Medicina');
+INSERT INTO public.categoria VALUES (2, 'Enfermería');
+INSERT INTO public.categoria VALUES (3, 'Psicología');
+INSERT INTO public.categoria VALUES (4, 'Nutrición');
+INSERT INTO public.categoria VALUES (5, 'Comunicación en Salud');
+INSERT INTO public.categoria VALUES (6, 'Rehabilitación');
+INSERT INTO public.categoria VALUES (7, 'Ultrasonido');
+INSERT INTO public.categoria VALUES (8, 'Educación');
+INSERT INTO public.categoria VALUES (9, 'Administración');
+INSERT INTO public.categoria VALUES (10, 'Prueba 1');
 
 
 --
 -- Data for Name: django_migrations; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (1, 'contenttypes', '0001_initial', '2026-12-09 20:07:02.541695-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (2, 'contenttypes', '0002_remove_content_type_name', '2026-12-09 20:07:02.545488-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (3, 'auth', '0001_initial', '2026-12-09 20:07:02.559621-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (4, 'auth', '0002_alter_permission_name_max_length', '2026-12-09 20:07:02.561792-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (5, 'auth', '0003_alter_user_email_max_length', '2026-12-09 20:07:02.564658-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (6, 'auth', '0004_alter_user_username_opts', '2026-12-09 20:07:02.566987-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (7, 'auth', '0005_alter_user_last_login_null', '2026-12-09 20:07:02.569543-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (8, 'auth', '0006_require_contenttypes_0002', '2026-12-09 20:07:02.570222-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (9, 'auth', '0007_alter_validators_add_error_messages', '2026-12-09 20:07:02.572644-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (10, 'auth', '0008_alter_user_username_max_length', '2026-12-09 20:07:02.575281-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (11, 'auth', '0009_alter_user_last_name_max_length', '2026-12-09 20:07:02.577693-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (12, 'auth', '0010_alter_group_name_max_length', '2026-12-09 20:07:02.584657-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (13, 'auth', '0011_update_proxy_permissions', '2026-12-09 20:07:02.586958-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (14, 'auth', '0012_alter_user_first_name_max_length', '2026-12-09 20:07:02.589309-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (15, 'simulactores', '0001_initial', '2026-12-09 20:07:02.69924-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (16, 'admin', '0001_initial', '2026-12-09 20:07:02.71799-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (17, 'admin', '0002_logentry_remove_auto_add', '2026-12-09 20:07:02.724273-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (18, 'admin', '0003_logentry_add_action_flag_choices', '2026-12-09 20:07:02.730385-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (19, 'sessions', '0001_initial', '2026-12-09 20:07:02.734657-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (20, 'simulactores', '0002_seed_roles', '2026-12-09 20:07:02.747455-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (21, 'simulactores', '0003_cuentas_desarrollo', '2026-12-09 20:07:03.108828-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (22, 'simulactores', '0004_alter_bitacora_options_remove_bitacora_hora_and_more', '2026-12-09 20:07:03.236261-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (23, 'simulactores', '0005_categorias_iniciales', '2026-12-09 20:07:03.251773-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (24, 'simulactores', '0006_notificacion_enlace_correo', '2026-12-09 20:07:03.277777-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (25, 'simulactores', '0007_solicitud_ubicacion', '2026-12-09 20:07:03.285297-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (26, 'simulactores', '0008_actor_caracteristicas_fisicas', '2026-12-09 20:07:03.36481-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (27, 'simulactores', '0009_habilidades_iniciales', '2026-12-09 20:07:03.381539-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (28, 'simulactores', '0010_usuario_foto', '2026-12-09 20:07:03.389084-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (29, 'simulactores', '0011_modalidades_tarifas', '2026-12-09 20:07:03.430356-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (30, 'simulactores', '0012_rol_contador', '2026-12-09 20:07:03.442329-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (31, 'simulactores', '0013_escuelas_documentos', '2026-12-09 20:07:03.499521-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (32, 'simulactores', '0014_solicitud_estado_vencida', '2026-12-09 20:07:03.510133-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (33, 'simulactores', '0015_uuid_publicos', '2026-12-09 20:07:03.665449-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (34, 'simulactores', '0016_asignacion_excepcion_manual', '2026-12-09 20:07:03.674627-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (35, 'simulactores', '0017_pago_complementario_y_monto_calculado', '2026-12-09 20:07:03.698526-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (36, 'simulactores', '0018_asignacion_motivo_excepcion', '2026-12-09 20:07:03.706876-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (39, 'simulactores', '0019_quitar_estado_vencida', '2026-12-09 20:07:13.880262-06');
-INSERT INTO public.django_migrations (id, app, name, applied) VALUES (40, 'simulactores', '0020_solicitud_de_cambio_de_actor', '2026-12-09 20:07:13.914368-06');
+INSERT INTO public.django_migrations VALUES (1, 'contenttypes', '0001_initial', '2026-11-12 21:35:39.742824+00');
+INSERT INTO public.django_migrations VALUES (2, 'contenttypes', '0002_remove_content_type_name', '2026-11-12 21:35:39.747878+00');
+INSERT INTO public.django_migrations VALUES (3, 'auth', '0001_initial', '2026-11-12 21:35:39.770946+00');
+INSERT INTO public.django_migrations VALUES (4, 'auth', '0002_alter_permission_name_max_length', '2026-11-12 21:35:39.774762+00');
+INSERT INTO public.django_migrations VALUES (5, 'auth', '0003_alter_user_email_max_length', '2026-11-12 21:35:39.778522+00');
+INSERT INTO public.django_migrations VALUES (6, 'auth', '0004_alter_user_username_opts', '2026-11-12 21:35:39.782132+00');
+INSERT INTO public.django_migrations VALUES (7, 'auth', '0005_alter_user_last_login_null', '2026-11-12 21:35:39.785397+00');
+INSERT INTO public.django_migrations VALUES (8, 'auth', '0006_require_contenttypes_0002', '2026-11-12 21:35:39.78657+00');
+INSERT INTO public.django_migrations VALUES (9, 'auth', '0007_alter_validators_add_error_messages', '2026-11-12 21:35:39.790334+00');
+INSERT INTO public.django_migrations VALUES (10, 'auth', '0008_alter_user_username_max_length', '2026-11-12 21:35:39.793825+00');
+INSERT INTO public.django_migrations VALUES (11, 'auth', '0009_alter_user_last_name_max_length', '2026-11-12 21:35:39.799248+00');
+INSERT INTO public.django_migrations VALUES (12, 'auth', '0010_alter_group_name_max_length', '2026-11-12 21:35:39.80357+00');
+INSERT INTO public.django_migrations VALUES (13, 'auth', '0011_update_proxy_permissions', '2026-11-12 21:35:39.807565+00');
+INSERT INTO public.django_migrations VALUES (14, 'auth', '0012_alter_user_first_name_max_length', '2026-11-12 21:35:39.811295+00');
+INSERT INTO public.django_migrations VALUES (15, 'simulactores', '0001_initial', '2026-11-12 21:35:39.985559+00');
+INSERT INTO public.django_migrations VALUES (16, 'admin', '0001_initial', '2026-11-12 21:35:40.006763+00');
+INSERT INTO public.django_migrations VALUES (17, 'admin', '0002_logentry_remove_auto_add', '2026-11-12 21:35:40.015672+00');
+INSERT INTO public.django_migrations VALUES (18, 'admin', '0003_logentry_add_action_flag_choices', '2026-11-12 21:35:40.02505+00');
+INSERT INTO public.django_migrations VALUES (19, 'sessions', '0001_initial', '2026-11-12 21:35:40.03329+00');
+INSERT INTO public.django_migrations VALUES (20, 'simulactores', '0002_seed_roles', '2026-11-12 21:35:40.050102+00');
+INSERT INTO public.django_migrations VALUES (21, 'simulactores', '0003_cuentas_desarrollo', '2026-11-12 21:35:40.760436+00');
+INSERT INTO public.django_migrations VALUES (22, 'simulactores', '0004_alter_bitacora_options_remove_bitacora_hora_and_more', '2026-11-12 21:35:40.898954+00');
+INSERT INTO public.django_migrations VALUES (23, 'simulactores', '0005_categorias_iniciales', '2026-11-12 21:35:40.921138+00');
+INSERT INTO public.django_migrations VALUES (24, 'simulactores', '0006_notificacion_enlace_correo', '2026-11-12 21:35:40.94901+00');
+INSERT INTO public.django_migrations VALUES (25, 'simulactores', '0007_solicitud_ubicacion', '2026-11-12 21:35:40.959972+00');
+INSERT INTO public.django_migrations VALUES (26, 'simulactores', '0008_actor_caracteristicas_fisicas', '2026-11-12 21:35:41.095287+00');
+INSERT INTO public.django_migrations VALUES (27, 'simulactores', '0009_habilidades_iniciales', '2026-11-12 21:35:41.116534+00');
+INSERT INTO public.django_migrations VALUES (28, 'simulactores', '0010_usuario_foto', '2026-12-04 00:06:56.232078+00');
+INSERT INTO public.django_migrations VALUES (29, 'simulactores', '0011_modalidades_tarifas', '2026-12-04 00:06:56.328797+00');
+INSERT INTO public.django_migrations VALUES (30, 'simulactores', '0012_rol_contador', '2026-12-04 00:06:56.359611+00');
+INSERT INTO public.django_migrations VALUES (31, 'simulactores', '0013_escuelas_documentos', '2026-12-04 00:06:56.439006+00');
+INSERT INTO public.django_migrations VALUES (32, 'simulactores', '0014_solicitud_estado_vencida', '2026-12-05 02:10:55.163405+00');
+INSERT INTO public.django_migrations VALUES (33, 'simulactores', '0015_uuid_publicos', '2026-12-05 02:10:55.499789+00');
+INSERT INTO public.django_migrations VALUES (34, 'simulactores', '0016_asignacion_excepcion_manual', '2026-12-05 17:48:20.283165+00');
+INSERT INTO public.django_migrations VALUES (35, 'simulactores', '0017_pago_complementario_y_monto_calculado', '2026-12-05 17:48:20.376309+00');
+INSERT INTO public.django_migrations VALUES (36, 'simulactores', '0018_asignacion_motivo_excepcion', '2026-12-05 17:48:20.417985+00');
+INSERT INTO public.django_migrations VALUES (37, 'simulactores', '0019_quitar_estado_vencida', '2026-12-16 03:55:32.902319+00');
+INSERT INTO public.django_migrations VALUES (38, 'simulactores', '0020_solicitud_de_cambio_de_actor', '2026-12-16 03:55:32.992168+00');
+INSERT INTO public.django_migrations VALUES (39, 'simulactores', '0021_ejecutar_participaciones_de_completadas', '2026-12-16 03:55:33.021105+00');
 
 
 --
 -- Data for Name: escuela; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.escuela (id, nombre, activa) VALUES (1, 'Medicina', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (2, 'Enfermería', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (3, 'Odontología', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (4, 'Farmacia', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (5, 'Nutrición', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (6, 'Fisioterapia', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (7, 'Psicología', true);
-INSERT INTO public.escuela (id, nombre, activa) VALUES (8, 'Otra', true);
+INSERT INTO public.escuela VALUES (1, 'Medicina', true);
+INSERT INTO public.escuela VALUES (2, 'Enfermería', true);
+INSERT INTO public.escuela VALUES (3, 'Odontología', true);
+INSERT INTO public.escuela VALUES (4, 'Farmacia', true);
+INSERT INTO public.escuela VALUES (5, 'Nutrición', true);
+INSERT INTO public.escuela VALUES (6, 'Fisioterapia', true);
+INSERT INTO public.escuela VALUES (7, 'Psicología', true);
+INSERT INTO public.escuela VALUES (8, 'Otra', true);
+
+
+--
+-- Data for Name: habilidad; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.habilidad VALUES (1, 'Actuación de paciente simulado');
+INSERT INTO public.habilidad VALUES (2, 'Improvisación');
+INSERT INTO public.habilidad VALUES (3, 'Teatro');
+INSERT INTO public.habilidad VALUES (4, 'Voz y dicción');
+INSERT INTO public.habilidad VALUES (5, 'Bilingüe (inglés)');
+INSERT INTO public.habilidad VALUES (6, 'Lengua de señas');
+INSERT INTO public.habilidad VALUES (7, 'Manejo de emociones intensas');
+INSERT INTO public.habilidad VALUES (8, 'Maquillaje de caracterización');
+INSERT INTO public.habilidad VALUES (9, 'Primeros auxilios');
+INSERT INTO public.habilidad VALUES (10, 'Actuación clínica');
+INSERT INTO public.habilidad VALUES (11, 'Manejo de crisis');
+INSERT INTO public.habilidad VALUES (12, 'Pacientes adultos mayores');
 
 
 --
 -- Data for Name: rol; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.rol (id_rol, nombre) VALUES (1, 'Cliente');
-INSERT INTO public.rol (id_rol, nombre) VALUES (2, 'Actor');
-INSERT INTO public.rol (id_rol, nombre) VALUES (3, 'Administrador');
-INSERT INTO public.rol (id_rol, nombre) VALUES (4, 'Contador');
+INSERT INTO public.rol VALUES (1, 'Cliente');
+INSERT INTO public.rol VALUES (2, 'Actor');
+INSERT INTO public.rol VALUES (3, 'Administrador');
+INSERT INTO public.rol VALUES (4, 'Contador');
 
 
 --
 -- Data for Name: tarifa_modalidad; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.tarifa_modalidad (id, modalidad, monto_hora, actualizado) VALUES (1, 'Virtual', 5500.00, '2026-12-09 20:07:03.417087-06');
-INSERT INTO public.tarifa_modalidad (id, modalidad, monto_hora, actualizado) VALUES (2, 'Presencial', 6500.00, '2026-12-09 20:07:03.418094-06');
+INSERT INTO public.tarifa_modalidad VALUES (1, 'Virtual', 5500.00, '2026-12-04 00:06:56.301784+00');
+INSERT INTO public.tarifa_modalidad VALUES (2, 'Presencial', 6500.00, '2026-12-04 00:06:56.304706+00');
+
+
+--
+-- Name: categoria_id_categoria_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.categoria_id_categoria_seq', 10, true);
 
 
 --
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 40, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 39, true);
 
 
 --
@@ -1910,6 +1962,13 @@ SELECT pg_catalog.setval('public.django_migrations_id_seq', 40, true);
 --
 
 SELECT pg_catalog.setval('public.escuela_id_seq', 8, true);
+
+
+--
+-- Name: habilidad_id_habilidad_seq; Type: SEQUENCE SET; Schema: public; Owner: -
+--
+
+SELECT pg_catalog.setval('public.habilidad_id_habilidad_seq', 12, true);
 
 
 --
@@ -1930,4 +1989,12 @@ SELECT pg_catalog.setval('public.tarifa_modalidad_id_seq', 2, true);
 -- PostgreSQL database dump complete
 --
 
+\unrestrict gx8AIBGSDp3X31gnnSzn8FHFy2UJiFjOzbhqFbegHMhb0yBDqkjAQFOIOkuiCbh
 
+-- Ajuste de secuencias
+SELECT setval(pg_get_serial_sequence('public.django_migrations','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM public.django_migrations;
+SELECT setval(pg_get_serial_sequence('public.rol','id_rol'), COALESCE(MAX(id_rol),1), MAX(id_rol) IS NOT NULL) FROM public.rol;
+SELECT setval(pg_get_serial_sequence('public.habilidad','id_habilidad'), COALESCE(MAX(id_habilidad),1), MAX(id_habilidad) IS NOT NULL) FROM public.habilidad;
+SELECT setval(pg_get_serial_sequence('public.categoria','id_categoria'), COALESCE(MAX(id_categoria),1), MAX(id_categoria) IS NOT NULL) FROM public.categoria;
+SELECT setval(pg_get_serial_sequence('public.tarifa_modalidad','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM public.tarifa_modalidad;
+SELECT setval(pg_get_serial_sequence('public.escuela','id'), COALESCE(MAX(id),1), MAX(id) IS NOT NULL) FROM public.escuela;
