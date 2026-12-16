@@ -428,6 +428,9 @@ class Solicitud(models.Model):
         elif nuevo_estado == E.COMPLETADA:
             if self.fecha_evento > hoy:
                 return 'La simulación todavía no se realiza: la fecha del evento es futura.'
+            if self.fecha_evento == hoy and self.hora_fin > timezone.localtime().time():
+                return (f'La simulación todavía no termina: hoy termina a las '
+                        f'{self.hora_fin.strftime("%I:%M %p").lstrip("0").lower()}.')
 
         return None
 

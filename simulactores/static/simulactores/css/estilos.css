@@ -3476,3 +3476,109 @@ a.kpi:hover {
     position: static;
   }
 }
+
+/* M02: documentos del cliente en el detalle del actor */
+.lista-documentos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lista-documentos a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #e3e8ec;
+  border-radius: 12px;
+  color: var(--vino);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.lista-documentos a:hover { background: #f5f8fa; }
+.lista-documentos svg { width: 20px; height: 20px; flex: none; }
+
+/* M06: horas del actor por mes, cada mes se abre */
+.meses-horas { display: grid; gap: 10px; }
+.mes-horas { border: 1px solid #e3e8ec; border-radius: 14px; overflow: hidden; }
+.mes-horas > summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  padding: 12px 16px; min-height: 48px; cursor: pointer; list-style: none;
+}
+.mes-horas > summary::-webkit-details-marker { display: none; }
+.mes-horas > summary::before {
+  content: '›'; font-size: 1.2rem; line-height: 1; color: var(--vino);
+  transition: transform .15s;
+}
+.mes-horas[open] > summary::before { transform: rotate(90deg); }
+.mes-horas[open] > summary { border-bottom: 1px solid #e3e8ec; background: #f7fafb; }
+.mh-mes { font-weight: 700; min-width: 9rem; }
+.mh-dato { color: #4b5a63; font-size: .92rem; }
+.mh-monto { font-weight: 600; color: inherit; }
+.mh-estado { margin-left: auto; font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.mh-pagado { background: #e2f3ea; color: #1d6b45; }
+.mh-pendiente { background: #fdecd2; color: #8a5300; }
+.mh-parcial { background: #e6eef7; color: #2d5277; }
+.tabla-horas th, .tabla-horas td { font-size: .88rem; white-space: nowrap; }
+.resumen-horas {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px; margin: 14px 0 0;
+}
+.resumen-horas > div { background: #f3f6f8; border-radius: 12px; padding: 10px 14px; }
+.resumen-horas dt { font-size: .8rem; font-weight: 600; color: #4b5a63; }
+.resumen-horas dd { margin: 0; font-weight: 700; font-size: 1.05rem; }
+
+/* Tablas que en el celular se muestran como tarjetas (una fila = un bloque) */
+@media (max-width: 576px) {
+  .tabla-apilable thead { display: none; }
+  .tabla-apilable, .tabla-apilable tbody, .tabla-apilable tfoot,
+  .tabla-apilable tr, .tabla-apilable td { display: block; width: 100%; }
+  .tabla-apilable tr { padding: 10px 14px; border-bottom: 1px solid #e3e8ec; }
+  .tabla-apilable td {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 3px 0; border: 0; white-space: normal; text-align: right;
+  }
+  .tabla-apilable td[data-etiqueta]::before {
+    content: attr(data-etiqueta); font-weight: 600; color: #4b5a63; text-align: left;
+  }
+  .tabla-apilable td:not([data-etiqueta]) { font-weight: 700; text-align: left; }
+  .tabla-apilable td.celda-vacia { display: none; }
+}
+@media (max-width: 576px) {
+  .table.tabla-apilable > :not(caption) > * > * { padding: 3px 0; }
+  .table.tabla-apilable > :not(caption) > tr,
+  .table.tabla-apilable > tbody > tr, .table.tabla-apilable > tfoot > tr { padding: 10px 14px; }
+}
+
+/* ==========================================================
+   F03 + P2-8: tablet y celular (768 px y 400 px)
+   - Sin el zoom de laptop: en pantallas táctiles todo a tamaño real
+   - Espacio arriba para el botón del menú, que ya no tapa el título
+   - Botones de al menos 44 px para tocar con el dedo
+   ========================================================== */
+@media (max-width: 991.98px) {
+  body:not(.auth-body) { zoom: 1; }
+  body:not(.auth-body) .sidebar { height: 100vh !important; height: 100dvh !important; }
+  .panel-contenido { padding: 76px 20px 40px; }
+}
+@media (max-width: 576px) {
+  .panel-contenido { padding: 72px 14px 32px; gap: 18px; }
+  .btn, .btn-pildora { min-height: 44px; }
+  .btn-sm { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  .cabecera-pagina, .panel-encabezado { flex-wrap: wrap; gap: 12px; }
+  .panel-encabezado > .btn, .cabecera-pagina > .btn { width: 100%; }
+}
+@media (min-width: 577px) and (max-width: 991.98px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 991.98px) {
+  .kpi-num { overflow-wrap: anywhere; }
+  .cal-mas-texto { padding: .3rem .7rem; min-height: 32px; display: inline-flex; align-items: center; }
+}
+/* En el celular, si una tabla no cabe se desliza ella sola; la página nunca se mueve de lado. */
+@media (max-width: 576px) {
+  html .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}

@@ -273,31 +273,58 @@ MAX_DIAS_VACACIONES = 60
 
 
 class AtajoDisponibilidadForm(forms.Form):
+    """T07 + M07: días completos (libre, ocupado, desbloquear) para un día, un rango o fechas sueltas."""
     ACCIONES = (('libre_dia', 'Libre todo el día'), ('ocupada_dia', 'Ocupada todo el día'),
-                ('vacaciones', 'Vacaciones'))
+                ('vacaciones', 'Vacaciones'), ('desbloquear', 'Desbloquear'))
 
     accion = forms.ChoiceField(choices=ACCIONES)
-    fecha = forms.DateField(label='Fecha', input_formats=['%Y-%m-%d'])
+    fecha = forms.DateField(label='Fecha', required=False, input_formats=['%Y-%m-%d'])
     fecha_hasta = forms.DateField(label='Hasta', required=False, input_formats=['%Y-%m-%d'])
+    fechas = forms.CharField(required=False)   # fechas sueltas: «2026-12-20,2026-12-24»
+
+    def _fechas_sueltas(self):
+        dias = set()
+        for texto in (self.cleaned_data.get('fechas') or '').replace(' ', '').split(','):
+            if not texto:
+                continue
+            try:
+                dias.add(datetime.date.fromisoformat(texto))
+            except ValueError:
+                self.add_error('fechas', f'La fecha «{texto}» no es válida.')
+                return []
+        return sorted(dias)
 
     def clean(self):
         cleaned = super().clean()
         accion, desde, hasta = cleaned.get('accion'), cleaned.get('fecha'), cleaned.get('fecha_hasta')
-        if not (accion and desde):
+        if not accion:
             return cleaned
-        if accion == 'vacaciones':
-            if not hasta:
+
+        sueltas = self._fechas_sueltas() if accion != 'vacaciones' else []
+        if self.errors:
+            return cleaned
+        if sueltas:
+            dias = sueltas
+        else:
+            if not desde:
+                self.add_error('fecha', 'Elige la fecha.' if accion != 'vacaciones'
+                               else 'Indica la fecha inicial de las vacaciones.')
+                return cleaned
+            if accion == 'vacaciones' and not hasta:
                 self.add_error('fecha_hasta', 'Indica la fecha final de las vacaciones.')
                 return cleaned
-        else:
-            hasta = desde
-        if desde < timezone.localdate():
+            hasta = hasta or desde
+            if hasta < desde:
+                self.add_error('fecha_hasta', 'La fecha final no puede ser anterior a la inicial.')
+                return cleaned
+            dias = [desde + datetime.timedelta(days=n) for n in range((hasta - desde).days + 1)]
+
+        if dias[0] < timezone.localdate():
             self.add_error('fecha', 'No puedes registrar bloques en fechas pasadas.')
-        elif hasta < desde:
-            self.add_error('fecha_hasta', 'La fecha final no puede ser anterior a la inicial.')
-        elif (hasta - desde).days + 1 > MAX_DIAS_VACACIONES:
-            self.add_error('fecha_hasta', f'El máximo es de {MAX_DIAS_VACACIONES} días seguidos.')
-        cleaned['hasta'] = hasta
+        elif len(dias) > MAX_DIAS_VACACIONES:
+            self.add_error('fecha_hasta', f'El máximo es de {MAX_DIAS_VACACIONES} días a la vez.')
+        cleaned['dias'] = dias
+        cleaned['fecha'], cleaned['hasta'] = dias[0], dias[-1]
         return cleaned
 
 
@@ -318,23 +345,33 @@ def _huecos(inicio, fin, ocupados):
 
 
 def aplicar_atajo(actor, accion, desde, hasta):
-    """Aplica el atajo día por día. Devuelve (días_aplicados, días_con_simulación).
-
-    Si algún día tiene una simulación asignada, no se bloquea ninguno (nada se guarda a medias).
-    """
+    """Aplica el atajo del día «desde» al día «hasta». Ver aplicar_a_dias."""
     dias = [desde + datetime.timedelta(days=i) for i in range((hasta - desde).days + 1)]
+    return aplicar_a_dias(actor, accion, dias)
+
+
+def aplicar_a_dias(actor, accion, dias):
+    """Aplica el atajo a cada día. Devuelve (días_aplicados, días_con_simulación).
+
+    Si algún día tiene una simulación asignada, no se ocupa ninguno (nada se guarda a medias).
+    «desbloquear» quita los bloques ocupados de esos días; lo libre y las simulaciones no se tocan.
+    """
     L, B = Disponibilidad.TipoBloque.DISPONIBLE, Disponibilidad.TipoBloque.BLOQUEADO
 
-    if accion != 'libre_dia':
+    if accion in ('ocupada_dia', 'vacaciones'):
         con_simulacion = [d for d in dias if simulaciones_en_rango(actor, d, DIA_INICIO, DIA_FIN).exists()]
         if con_simulacion:
             return 0, con_simulacion
+
+    if accion == 'desbloquear':
+        borrados, _ = Disponibilidad.objects.filter(actor=actor, fecha__in=dias, tipo_bloque=B).delete()
+        return borrados, []
 
     with transaction.atomic():
         for dia in dias:
             del_dia = Disponibilidad.objects.filter(actor=actor, fecha=dia)
             if accion == 'libre_dia':
-                # Se respeta lo ya bloqueado: solo se libera lo que no está ocupado.
+                # Se respeta lo ya ocupado: solo se libera lo que no está ocupado.
                 for b in del_dia.filter(tipo_bloque=L):
                     if not simulaciones_en_rango(actor, dia, b.hora_inicio, b.hora_fin).exists():
                         b.delete()
@@ -350,6 +387,15 @@ def aplicar_atajo(actor, accion, desde, hasta):
     return len(dias), []
 
 
+def _fechas_texto(dias):
+    if len(dias) == 1:
+        return f'el {dias[0].strftime("%d/%m/%Y")}'
+    seguidos = (dias[-1] - dias[0]).days + 1 == len(dias)
+    if seguidos:
+        return f'del {dias[0].strftime("%d/%m/%Y")} al {dias[-1].strftime("%d/%m/%Y")} ({len(dias)} días)'
+    return f'en {len(dias)} fechas ({", ".join(d.strftime("%d/%m") for d in dias)})'
+
+
 @modulo_requerido('disponibilidad_actor')
 @require_POST
 def atajo_disponibilidad_view(request):
@@ -363,22 +409,32 @@ def atajo_disponibilidad_view(request):
             messages.error(request, errores[0])
         return redirect('simulactores:mi_disponibilidad')
 
-    accion, desde, hasta = form.cleaned_data['accion'], form.cleaned_data['fecha'], form.cleaned_data['hasta']
-    dias, conflictos = aplicar_atajo(actor, accion, desde, hasta)
+    accion, dias = form.cleaned_data['accion'], form.cleaned_data['dias']
+    desde, hasta = dias[0], dias[-1]
+    aplicados, conflictos = aplicar_a_dias(actor, accion, dias)
     if conflictos:
         fechas = ', '.join(d.strftime('%d/%m/%Y') for d in conflictos)
         messages.error(
             request,
             f'No se bloqueó nada: tienes simulaciones asignadas el {fechas}. '
             'Debes gestionarlas primero.')
-    elif accion == 'libre_dia':
+    elif accion == 'desbloquear':
+        if aplicados:
+            messages.success(request, f'Desbloqueaste {_fechas_texto(dias)}. Ya no aparecen como ocupados.')
+        else:
+            messages.info(request, f'No tenías bloques ocupados {_fechas_texto(dias)}.')
+    elif accion == 'libre_dia' and len(dias) == 1:
         messages.success(request, f'Quedaste libre todo el día {desde.strftime("%d/%m/%Y")}'
                                   ' (se respetaron tus horas ocupadas).')
-    elif accion == 'ocupada_dia':
+    elif accion == 'libre_dia':
+        messages.success(request, f'Quedaste libre {_fechas_texto(dias)} (se respetaron tus horas ocupadas).')
+    elif accion == 'ocupada_dia' and len(dias) == 1:
         messages.success(request, f'Quedaste ocupada todo el día {desde.strftime("%d/%m/%Y")}.')
+    elif accion == 'ocupada_dia':
+        messages.success(request, f'Quedaste ocupada {_fechas_texto(dias)}.')
     else:
         messages.success(request, f'Vacaciones registradas del {desde.strftime("%d/%m/%Y")} '
-                                  f'al {hasta.strftime("%d/%m/%Y")} ({dias} días bloqueados).')
+                                  f'al {hasta.strftime("%d/%m/%Y")} ({aplicados} días bloqueados).')
     return redirect('simulactores:mi_disponibilidad')
 
 

@@ -12,10 +12,38 @@ from django.views.decorators.http import require_POST
 
 from decimal import Decimal
 
+from .forms import SolicitudForm
 from .models import Actor, Asignacion, Disponibilidad, Pago, Solicitud
 from .pagos_service import desglose_asignacion
 from .permisos import modulo_requerido
 from .utils import notificar_administradores, registrar_cambios
+
+
+def _agregar_a_meses(meses, asignacion, desglose, pagada):
+    """M06: agrupa por mes las simulaciones ejecutadas del actor, con el detalle de cada una."""
+    solicitud = asignacion.solicitud
+    clave = (solicitud.fecha_evento.year, solicitud.fecha_evento.month)
+    mes = meses.setdefault(clave, {
+        'etiqueta': f'{MESES_ES[clave[1]]} {clave[0]}',
+        'simulaciones': [],
+        'horas': Decimal('0'), 'horas_pago': Decimal('0'),
+        'monto': Decimal('0.00'), 'pagado': Decimal('0.00'), 'pendiente': Decimal('0.00'),
+    })
+    mes['simulaciones'].append({
+        'solicitud': solicitud,
+        'nombre': solicitud.escenario.nombre if solicitud.escenario else solicitud.get_tipo_simulacion_display(),
+        'escuela': solicitud.escuela.nombre if solicitud.escuela_id else '—',
+        'inicio': asignacion.hora_inicio_real or solicitud.hora_inicio,
+        'fin': asignacion.hora_fin_real or solicitud.hora_fin,
+        'desglose': desglose,
+        'pagada': pagada,
+    })
+    mes['horas'] += desglose['horas']
+    mes['horas_pago'] += desglose['horas_pago']
+    mes['monto'] += desglose['monto']
+    mes['pagado' if pagada else 'pendiente'] += desglose['monto']
+    mes['estado'] = ('Pagado' if not mes['pendiente']
+                     else 'Parcial' if mes['pagado'] else 'Pendiente')
 
 
 @modulo_requerido('dashboard_actor')
@@ -53,6 +81,7 @@ def dashboard_actor_view(request):
     horas_total = Decimal('0')
     por_cobrar = Decimal('0.00')
     pagado = Decimal('0.00')
+    meses_horas = {}
 
     if actor:
         ahora = timezone.localtime()
@@ -76,7 +105,8 @@ def dashboard_actor_view(request):
         ejecutadas = (
             Asignacion.objects
             .filter(actor=actor, estado=Asignacion.Estado.EJECUTADA)
-            .select_related('solicitud', 'actor')
+            .select_related('solicitud__escenario', 'solicitud__escuela', 'actor')
+            .order_by('-solicitud__fecha_evento', '-solicitud__hora_inicio')
         )
         for ejecutada in ejecutadas:
             d = desglose_asignacion(ejecutada)
@@ -84,10 +114,12 @@ def dashboard_actor_view(request):
             fecha = ejecutada.solicitud.fecha_evento
             if fecha.year == hoy.year and fecha.month == hoy.month:
                 horas_mes += d['horas']
-            if ejecutada.pk in ya_pagadas:
+            pagada = ejecutada.pk in ya_pagadas
+            if pagada:
                 pagado += d['monto']
             else:
                 por_cobrar += d['monto']
+            _agregar_a_meses(meses_horas, ejecutada, d, pagada)
 
         asignaciones = (
             Asignacion.objects
@@ -147,6 +179,8 @@ def dashboard_actor_view(request):
             'horas_total': horas_total,
             'por_cobrar': por_cobrar,
             'pagado': pagado,
+            'meses_horas': list(meses_horas.values()),
+            'horas_pago_total': sum((m['horas_pago'] for m in meses_horas.values()), Decimal('0')),
         }
     )
 
@@ -195,10 +229,16 @@ def _asignacion_del_actor(request, solicitud_uuid, estados=None):
 
 def _pantalla_detalle(request, asignacion, **extra):
     solicitud = asignacion.solicitud
+    inicio = datetime.datetime.combine(solicitud.fecha_evento, solicitud.hora_inicio)
+    fin = datetime.datetime.combine(solicitud.fecha_evento, solicitud.hora_fin)
     contexto = {
         'asignacion': asignacion,
         'solicitud': solicitud,
         'escenario': solicitud.escenario,
+        'documentos': solicitud.documentos.all(),
+        'max_documentos': SolicitudForm.MAX_DOCUMENTOS,
+        'max_mb': SolicitudForm.MAX_MB,
+        'duracion_horas': (fin - inicio).total_seconds() / 3600,
         'puede_responder': puede_responder(asignacion),
     }
     contexto.update(extra)

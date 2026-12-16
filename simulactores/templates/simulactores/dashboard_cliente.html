@@ -12,6 +12,7 @@
   {% include 'simulactores/_tema.html' %}
   <style>
     .dos-columnas{grid-template-columns:minmax(0,2fr) minmax(0,1fr) !important;}
+    @media (max-width: 991.98px){.dos-columnas{grid-template-columns:minmax(0,1fr) !important;}}
     .tabla-cliente td:first-child{white-space:nowrap;}
     @media (max-width:1100px){.dos-columnas{grid-template-columns:1fr !important;}}
   </style>
@@ -59,7 +60,7 @@
             <div class="caja-titulo"><h2>Solicitudes activas</h2>{% if resumen.historial %}<a href="{% url 'simulactores:historial_solicitudes' %}" class="enlace-flecha">Ver historial completo</a>{% endif %}</div>
             <p class="caja-sub">Tus solicitudes en curso.</p>
             {% if solicitudes %}
-              <table class="table align-middle tabla-cliente">
+              <div class="table-responsive"><table class="table align-middle tabla-cliente">
                 <thead><tr><th>Código</th><th>Evento</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
                 <tbody>
                 {% for solicitud in solicitudes %}
@@ -72,7 +73,7 @@
                   </tr>
                 {% endfor %}
                 </tbody>
-              </table>
+              </table></div>
               {% include 'simulactores/_paginacion.html' %}
             {% else %}
               <div class="vacio-grande"><strong>No tienes solicitudes activas</strong><p>Crea una nueva solicitud o revisa tu historial.</p><a href="{% url 'simulactores:crear_solicitud' %}" class="btn btn-granate btn-pildora">Nueva solicitud</a></div>

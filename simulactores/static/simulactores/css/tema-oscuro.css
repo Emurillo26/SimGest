@@ -274,8 +274,8 @@ html[data-tema="oscuro"] .cal-evento.cal-ok {
 }
 
 html[data-tema="oscuro"] .cal-evento.cal-co {
-  background: #1b3446;
-  color: #b5d5e8;
+  background: #2a3138;
+  color: #c3ccd3;
 }
 
 html[data-tema="oscuro"] .cal-agenda-dia h3 {
@@ -295,7 +295,7 @@ html[data-tema="oscuro"] .cal-leyenda .l-ok {
 }
 
 html[data-tema="oscuro"] .cal-leyenda .l-co {
-  color: #b5d5e8;
+  color: #c3ccd3;
 }
 
 html[data-tema="oscuro"] .cal-mas {
@@ -307,21 +307,24 @@ html[data-tema="oscuro"] .cal-bloque {
 }
 
 html[data-tema="oscuro"] .cal-bloque.cal-di {
-  color: #b5e3d1;
-  background: #1e4330;
+  color: #9cc9f0;
+  background: #16304a;
 }
 
 html[data-tema="oscuro"] .cal-bloque.cal-bl {
-  color: #d98c96;
-  background: #461b1f;
+  color: #f0a3ad;
+  background: repeating-linear-gradient(135deg, #3a1c21 0 6px, #4a2229 6px 12px);
 }
 
 html[data-tema="oscuro"] .cal-leyenda .l-di {
-  color: #b5e3d1;
+  color: #9cc9f0;
+}
+html[data-tema="oscuro"] .cal-leyenda .l-di i {
+  background: #16304a;
 }
 
 html[data-tema="oscuro"] .cal-leyenda .l-bl {
-  color: #d98c96;
+  color: #f0a3ad;
 }
 
 /* escenarios.css */
@@ -1193,3 +1196,30 @@ html[data-tema="oscuro"] .fila-seleccionable:hover > * {
 html[data-tema="oscuro"] .fila-seleccionable.seleccionada > * {
   background: #203041;
 }
+
+/* M02: documentos del cliente en el detalle del actor */
+html[data-tema="oscuro"] .lista-documentos a {
+  border-color: #34424c;
+  color: #f0c1c8;
+}
+html[data-tema="oscuro"] .lista-documentos a:hover {
+  background: rgba(198, 218, 232, 0.08);
+}
+
+/* M06: horas del actor por mes */
+html[data-tema="oscuro"] .mes-horas,
+html[data-tema="oscuro"] .mes-horas[open] > summary { border-color: #34424c; }
+html[data-tema="oscuro"] .mes-horas[open] > summary { background: #1d2731; }
+html[data-tema="oscuro"] .mes-horas > summary::before { color: #f0c1c8; }
+html[data-tema="oscuro"] .mh-dato { color: #b5c2ca; }
+html[data-tema="oscuro"] .mh-pagado { background: #1f3b2d; color: #9fdcb9; }
+html[data-tema="oscuro"] .mh-pendiente { background: #3d2f17; color: #f3c879; }
+html[data-tema="oscuro"] .mh-parcial { background: #1f3045; color: #a9c8ea; }
+html[data-tema="oscuro"] .resumen-horas > div { background: #1d2731; }
+html[data-tema="oscuro"] .resumen-horas dt { color: #b5c2ca; }
+@media (max-width: 576px) {
+  html[data-tema="oscuro"] .tabla-apilable tr { border-color: #34424c; }
+  html[data-tema="oscuro"] .tabla-apilable td[data-etiqueta]::before { color: #b5c2ca; }
+}
+html[data-tema="oscuro"] .cal-ayuda { color: #abb5ba; }
+html[data-tema="oscuro"] .cal-ayuda a { color: #f0c1c8; }

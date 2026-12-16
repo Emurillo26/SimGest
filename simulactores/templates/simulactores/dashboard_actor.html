@@ -72,6 +72,66 @@
             </div>
           {% endif %}
         </section>
+
+        <section class="caja" id="mis-horas">
+          <div class="caja-titulo"><h2>Mis horas trabajadas</h2></div>
+          {% if meses_horas %}
+            <p class="caja-sub">Abre cada mes para ver el detalle de cada simulación. Cada simulación se paga con sus horas más 1 h de preparación.</p>
+            <div class="meses-horas">
+              {% for mes in meses_horas %}
+                <details class="mes-horas" {% if forloop.first %}open{% endif %}>
+                  <summary>
+                    <span class="mh-mes">{{ mes.etiqueta }}</span>
+                    <span class="mh-dato">{{ mes.simulaciones|length }} simulaci{{ mes.simulaciones|length|pluralize:"ón,ones" }}</span>
+                    <span class="mh-dato">{{ mes.horas|floatformat:"-2" }} h</span>
+                    <span class="mh-dato mh-monto">{{ mes.monto|colones }}</span>
+                    <span class="mh-estado mh-{{ mes.estado|lower }}">{{ mes.estado }}</span>
+                  </summary>
+                  <div class="table-responsive">
+                    <table class="table align-middle mb-0 tabla-horas tabla-apilable">
+                      <thead>
+                        <tr><th>Simulación</th><th>Escuela</th><th>Fecha</th><th>Horario</th><th>Horas</th><th>Preparación</th><th class="col-monto">Tarifa / h</th><th class="col-monto">Monto</th><th>Pago</th></tr>
+                      </thead>
+                      <tbody>
+                        {% for sim in mes.simulaciones %}
+                          <tr>
+                            <td data-etiqueta="Simulación"><a href="{% url 'simulactores:detalle_simulacion_actor' sim.solicitud.uuid %}" class="fw-semibold">{{ sim.solicitud.numero_solicitud }}</a><div class="small text-muted">{{ sim.nombre }}</div></td>
+                            <td data-etiqueta="Escuela">{{ sim.escuela }}</td>
+                            <td data-etiqueta="Fecha">{{ sim.solicitud.fecha_evento|date:"d/m/Y" }}</td>
+                            <td data-etiqueta="Horario">{{ sim.inicio|time:"H:i" }} - {{ sim.fin|time:"H:i" }}</td>
+                            <td data-etiqueta="Horas">{{ sim.desglose.horas|floatformat:"-2" }} h</td>
+                            <td data-etiqueta="Preparación">{{ sim.desglose.preparacion|floatformat:"-2" }} h</td>
+                            <td class="col-monto" data-etiqueta="Tarifa / h">{{ sim.desglose.tarifa|colones }}</td>
+                            <td class="col-monto" data-etiqueta="Monto">{{ sim.desglose.monto|colones }}</td>
+                            <td data-etiqueta="Pago">{% if sim.pagada %}Pagado{% else %}Pendiente{% endif %}</td>
+                          </tr>
+                        {% endfor %}
+                      </tbody>
+                      <tfoot>
+                        <tr class="tabla-total">
+                          <td colspan="4">Total de {{ mes.etiqueta }}</td>
+                          <td data-etiqueta="Horas">{{ mes.horas|floatformat:"-2" }} h</td>
+                          <td data-etiqueta="Pagables">{{ mes.horas_pago|floatformat:"-2" }} h pagables</td>
+                          <td class="celda-vacia"></td>
+                          <td class="col-monto" data-etiqueta="Monto">{{ mes.monto|colones }}</td>
+                          <td data-etiqueta="Pago">{% if mes.pendiente %}Pend. {{ mes.pendiente|colones }}{% else %}Pagado{% endif %}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </details>
+              {% endfor %}
+            </div>
+            <dl class="resumen-horas">
+              <div><dt>Horas trabajadas</dt><dd>{{ horas_total|floatformat:"-2" }} h</dd></div>
+              <div><dt>Horas pagables (con preparación)</dt><dd>{{ horas_pago_total|floatformat:"-2" }} h</dd></div>
+              <div><dt>Ya pagado</dt><dd>{{ pagado|colones }}</dd></div>
+              <div><dt>Pendiente de pago</dt><dd>{{ por_cobrar|colones }}</dd></div>
+            </dl>
+          {% else %}
+            <p class="mb-0 text-muted">Todavía no tienes simulaciones ejecutadas. Cuando realices una, sus horas aparecerán aquí.</p>
+          {% endif %}
+        </section>
       {% endif %}
 
     </main>

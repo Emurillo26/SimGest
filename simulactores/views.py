@@ -907,6 +907,19 @@ def cambiar_estado_solicitud_view(request, solicitud_uuid):
             if liberadas:
                 cambios.append(('asignaciones_liberadas', None, liberadas))
 
+        if nuevo_estado == Solicitud.Estado.COMPLETADA:
+            # La simulación se realizó: las participaciones confirmadas pasan a «Ejecutada»
+            # con el horario agendado, para que cuenten en las horas del actor y en los pagos.
+            ejecutadas = 0
+            for asignacion in solicitud.asignaciones.filter(estado=Asignacion.Estado.CONFIRMADA):
+                asignacion.estado = Asignacion.Estado.EJECUTADA
+                asignacion.hora_inicio_real = asignacion.hora_inicio_real or solicitud.hora_inicio
+                asignacion.hora_fin_real = asignacion.hora_fin_real or solicitud.hora_fin
+                asignacion.save(update_fields=['estado', 'hora_inicio_real', 'hora_fin_real'])
+                ejecutadas += 1
+            if ejecutadas:
+                cambios.append(('asignaciones_ejecutadas', None, ejecutadas))
+
         solicitud.save()
         registrar_cambios(
             solicitud.cliente, 'Cambio de estado por administrador', cambios,

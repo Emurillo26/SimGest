@@ -119,7 +119,7 @@
 
 .cal-evento.cal-pe { background: #FFF1D6; color: #8A5A00; }
 .cal-evento.cal-ok { background: #E3F1EA; color: #25624A; }
-.cal-evento.cal-co { background: #E4EEF5; color: #1F4A63; }
+.cal-evento.cal-co { background: #ECEFF2; color: #46535D; }
 
 /* ---------- Agenda para pantallas pequeñas ---------- */
 .cal-agenda-dia { margin-bottom: 1rem; }
@@ -147,9 +147,12 @@
   margin-right: .35rem;
   background: currentColor;
 }
+/* La leyenda imita la forma de cada bloque: disponible con borde punteado, ocupado con rayas. */
+.cal-leyenda .l-di i { background: #EAF3FC; border: 2px dashed currentColor; border-radius: 3px; width: 14px; }
+.cal-leyenda .l-bl i { background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 4px); border: 1px solid currentColor; border-radius: 3px; width: 14px; }
 .cal-leyenda .l-pe { color: #C98A00; }
 .cal-leyenda .l-ok { color: #25624A; }
-.cal-leyenda .l-co { color: #1F4A63; }
+.cal-leyenda .l-co { color: #66737D; }
 
 /* ---------- Disponibilidad dentro del calendario (HU-36) ---------- */
 .cal-cabecera {
@@ -199,10 +202,16 @@
 }
 .cal-bloque strong { display: block; font-weight: 700; }
 .cal-bloque span { display: block; opacity: .9; }
-.cal-bloque.cal-di { color: #25624A; background: #F4FAF7; }
-.cal-bloque.cal-bl { color: #9A3340; background: #FBF1F2; }
+.cal-bloque.cal-di { color: #1D5F99; background: #EAF3FC; }
+.cal-bloque.cal-bl {
+  color: #9A3340;
+  border-style: solid;
+  background: repeating-linear-gradient(135deg, #FBEFF1 0 6px, #F5DFE3 6px 12px);
+}
 a.cal-bloque:hover { box-shadow: 0 2px 6px rgba(42, 20, 24, .15); }
 .cal-agenda-dia .cal-bloque { font-size: .85rem; padding: .45rem .65rem; margin-bottom: .35rem; }
 
-.cal-leyenda .l-di { color: #25624A; }
+.cal-leyenda .l-di { color: #1D6FA3; }
 .cal-leyenda .l-bl { color: #9A3340; }
+.cal-ayuda { margin: .6rem 0 0; font-size: .8rem; color: #6B7A82; }
+.cal-ayuda a { color: var(--vino); font-weight: 600; }

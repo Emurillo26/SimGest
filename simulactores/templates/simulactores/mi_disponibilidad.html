@@ -10,7 +10,7 @@
   <link href="{% static 'simulactores/css/estilos.css' %}" rel="stylesheet">
   <link href="{% static 'simulactores/css/portales.css' %}" rel="stylesheet">
   <style>
-    .md-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .md-grid { display: grid; gap: 20px; align-items: start; }
     .md-titulo { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.25rem; font-weight: 800; color: var(--vino-oscuro); }
     .md-titulo svg { width: 24px; height: 24px; color: var(--vino); }
     .md-sub { color: var(--gris-azul); font-size: .92rem; margin: 0 0 16px; }
@@ -30,14 +30,40 @@
     .md-previa { margin: 14px 0; padding: 12px 16px; border-radius: 12px; background: #eaf7ef; color: #1d6b3a; font-weight: 600; font-size: .95rem; }
     .md-previa.no { background: #fdeeee; color: #a02a1e; }
     .md-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
-    .md-vs .md-caja { padding: 14px 16px; border-radius: 14px; margin-top: 12px; }
-    .md-vs .md-caja strong { display: block; margin-bottom: 2px; }
-    .md-vs .ok { background: #eaf7ef; color: #1d6b3a; } .md-vs .no { background: #fdeeee; color: #a02a1e; }
-    .md-vs p { margin: 0; font-size: .86rem; color: #3b4a53; }
     html[data-tema="oscuro"] .md-tipo, html[data-tema="oscuro"] .md-campos input { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
     html[data-tema="oscuro"] .md-tipo.ok:has(input:checked) { background: #17372a; } html[data-tema="oscuro"] .md-tipo.no:has(input:checked) { background: #3a1d1d; }
-    html[data-tema="oscuro"] .md-vs .ok { background: #17372a; color: #8fe0b0; } html[data-tema="oscuro"] .md-vs .no { background: #3a1d1d; color: #ffb4a9; }
-    html[data-tema="oscuro"] .md-vs p { color: #c5d1d9; } html[data-tema="oscuro"] .md-previa { background: #17372a; color: #8fe0b0; }
+    html[data-tema="oscuro"] .md-previa { background: #17372a; color: #8fe0b0; }
+    .md-grid { grid-template-columns: minmax(0, 1fr); }
+    .md-dias-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .md-dias-cab .md-titulo { margin: 0; }
+    .md-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #eef2f5; }
+    .md-tab { border: 0; background: transparent; padding: 8px 14px; min-height: 40px; border-radius: 999px; font-weight: 600; font-size: .9rem; color: #4b5a63; }
+    .md-tab[aria-selected="true"] { background: #fff; color: var(--vino); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+    .md-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+    .md-fila > div:not(.md-acciones) { flex: 0 1 200px; }
+    .md-fila label, .md-dias label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+    .md-dias input[type=date] { width: 100%; padding: 9px 12px; border: 1px solid var(--borde-campo); border-radius: 12px; background: #fff; }
+    .md-modos { display: flex; gap: 18px; margin-bottom: 10px; }
+    .md-modos label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+    .md-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 0; }
+    .md-chips li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; border-radius: 999px; background: #eaf3fc; color: #1d5f99; font-weight: 600; font-size: .85rem; }
+    .md-chips button { border: 0; background: transparent; color: inherit; font-size: 1.1rem; line-height: 1; width: 28px; height: 28px; border-radius: 50%; }
+    .md-chips button:hover { background: rgba(0,0,0,.08); }
+    .md-desbloquear { border-color: #c0392b !important; color: #a02a1e !important; }
+    .md-ayuda { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; background: #f3f6f8; font-size: .86rem; color: #3b4a53; }
+    .md-ayuda svg { flex: none; margin-top: 2px; }
+    html[data-tema="oscuro"] .md-tabs { background: #1d2830; }
+    html[data-tema="oscuro"] .md-tab { color: #b5c2ca; }
+    html[data-tema="oscuro"] .md-tab[aria-selected="true"] { background: #2b3843; color: #f0c1c8; }
+    html[data-tema="oscuro"] .md-dias input[type=date] { background: #1d2830; color: #e8eef2; border-color: #3a4954; }
+    html[data-tema="oscuro"] .md-chips li { background: #16304a; color: #9cc9f0; }
+    html[data-tema="oscuro"] .md-desbloquear { border-color: #ffb4a9 !important; color: #ffb4a9 !important; }
+    html[data-tema="oscuro"] .md-ayuda { background: #1d2830; color: #c5d1d9; }
+    @media (max-width: 576px) {
+      .md-fila > div:not(.md-acciones) { flex: 1 1 100%; }
+      .md-fila .btn, .md-acciones .btn { flex: 1 1 100%; }
+      .md-tabs { width: 100%; } .md-tab { flex: 1; padding: 8px 6px; }
+    }
     .md-atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
     .md-atajo { display: flex; flex-direction: column; gap: 12px; }
     .md-atajo label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
@@ -56,7 +82,7 @@
       <header class="panel-encabezado">
         <div>
           <h1>Mi disponibilidad</h1>
-          <p>Gestiona tus horarios disponibles y bloqueos para la asignación de simulaciones.</p>
+          <p>Marca cuándo puedes recibir simulaciones y cuándo estás ocupado.</p>
         </div>
       </header>
 
@@ -72,10 +98,74 @@
         </div>
       {% else %}
 
+        {% if not editando %}
+        <section class="caja md-dias" id="atajos">
+          <div class="md-dias-cab">
+            <h2 class="md-titulo" style="font-size:1.1rem">Días completos</h2>
+            <div class="md-tabs" role="tablist" aria-label="Días completos">
+              <button type="button" role="tab" class="md-tab" data-tab="uno" aria-selected="true">Un día</button>
+              <button type="button" role="tab" class="md-tab" data-tab="varios" aria-selected="false">Varios días</button>
+              <button type="button" role="tab" class="md-tab" data-tab="vacaciones" aria-selected="false">Vacaciones</button>
+            </div>
+          </div>
+
+          <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-panel" data-panel="uno" role="tabpanel">
+            {% csrf_token %}
+            <div class="md-fila">
+              <div><label for="atajo-fecha">Fecha</label><input type="date" id="atajo-fecha" name="fecha" required></div>
+              <div class="md-acciones">
+                <button type="submit" name="accion" value="libre_dia" class="btn btn-claro btn-pildora">Libre todo el día</button>
+                <button type="submit" name="accion" value="ocupada_dia" class="btn btn-claro btn-pildora">Ocupada todo el día</button>
+                <button type="submit" name="accion" value="desbloquear" class="btn btn-claro btn-pildora md-desbloquear">Desbloquear</button>
+              </div>
+            </div>
+          </form>
+
+          <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-panel" data-panel="varios" role="tabpanel" hidden id="form-varios">
+            {% csrf_token %}
+            <div class="md-modos" role="radiogroup" aria-label="Cómo elegir los días">
+              <label><input type="radio" name="modo" value="rango" checked> Un rango</label>
+              <label><input type="radio" name="modo" value="sueltas"> Fechas sueltas</label>
+            </div>
+            <div class="md-fila" data-modo="rango">
+              <div><label for="varios-desde">Desde</label><input type="date" id="varios-desde" name="fecha"></div>
+              <div><label for="varios-hasta">Hasta</label><input type="date" id="varios-hasta" name="fecha_hasta"></div>
+            </div>
+            <div class="md-fila" data-modo="sueltas" hidden>
+              <div><label for="varios-dia">Agrega cada fecha</label><input type="date" id="varios-dia"></div>
+              <button type="button" class="btn btn-claro btn-pildora" id="varios-agregar">Agregar</button>
+              <input type="hidden" name="fechas" id="varios-fechas" disabled>
+            </div>
+            <ul class="md-chips" id="varios-chips" data-modo="sueltas" hidden aria-live="polite"></ul>
+            <div class="md-acciones mt-2">
+              <button type="submit" name="accion" value="libre_dia" class="btn btn-claro btn-pildora">Libre esos días</button>
+              <button type="submit" name="accion" value="ocupada_dia" class="btn btn-claro btn-pildora">Ocupada esos días</button>
+              <button type="submit" name="accion" value="desbloquear" class="btn btn-claro btn-pildora md-desbloquear">Desbloquear esos días</button>
+            </div>
+          </form>
+
+          <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-panel" data-panel="vacaciones" role="tabpanel" hidden>
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="vacaciones">
+            <div class="md-fila">
+              <div><label for="vac-desde">Desde</label><input type="date" id="vac-desde" name="fecha" required></div>
+              <div><label for="vac-hasta">Hasta</label><input type="date" id="vac-hasta" name="fecha_hasta" required></div>
+              <button type="submit" class="btn btn-granate btn-pildora">Bloquear vacaciones</button>
+            </div>
+            <p class="md-nota mb-0">Máximo 60 días. No se aplican si tienes una simulación asignada en esas fechas.</p>
+          </form>
+
+          <p class="md-ayuda" id="como-desbloquear">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+            <span><strong>¿Bloqueaste un día por error?</strong> Elige la fecha (o varias) y toca <strong>Desbloquear</strong>. También puedes tocar el bloque en «Próximos bloques» o en tu calendario.</span>
+          </p>
+        </section>
+        {% endif %}
+
         <div class="md-grid">
         <section class="caja">
-          <h2 class="md-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>{% if editando %}Editar bloque{% else %}Agregar bloque{% endif %}</h2>
-          <p class="md-sub">Define un periodo como disponible para recibir asignaciones o como no disponible (bloqueo), por ejemplo, por compromisos personales.</p>
+          <h2 class="md-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>{% if editando %}Editar bloque{% else %}Agregar horas{% endif %}</h2>
+          <p class="md-sub">Para marcar solo algunas horas de un día.</p>
 
           {% if form.non_field_errors %}
             <div class="alert alert-warning py-2" role="alert">{{ form.non_field_errors.0 }}</div>
@@ -85,7 +175,7 @@
             {% csrf_token %}
             <div class="md-tipos">
               <label class="md-tipo ok"><input type="radio" name="tipo_bloque" value="Disponible" {% if form.tipo_bloque.value != 'Bloqueado' %}checked{% endif %}><strong>Disponible</strong><small>Podrás ser asignado en este horario.</small></label>
-              <label class="md-tipo no"><input type="radio" name="tipo_bloque" value="Bloqueado" {% if form.tipo_bloque.value == 'Bloqueado' %}checked{% endif %}><strong>No disponible</strong><small>Bloquea este horario. No recibirás asignaciones.</small></label>
+              <label class="md-tipo no"><input type="radio" name="tipo_bloque" value="Bloqueado" {% if form.tipo_bloque.value == 'Bloqueado' %}checked{% endif %}><strong>Ocupado</strong><small>No recibirás asignaciones en este horario.</small></label>
             </div>
             <div class="md-campos">
               <div>
@@ -109,45 +199,61 @@
             <div class="md-previa" id="md-previa">Vista previa: completa la fecha y las horas.</div>
             <div class="md-acciones">
               <button type="submit" class="btn btn-granate btn-pildora">{% if editando %}Guardar cambios{% else %}Guardar bloque{% endif %}</button>
+              {% if editando and editando.tipo_bloque == 'Bloqueado' %}<button type="submit" formaction="{% url 'simulactores:eliminar_disponibilidad' editando.uuid %}" formnovalidate class="btn btn-claro btn-pildora md-desbloquear">Desbloquear este horario</button>{% endif %}
               {% if editando %}<a href="{% url 'simulactores:mi_disponibilidad' %}" class="btn btn-claro btn-pildora">Cancelar</a>{% else %}<a href="{% url 'simulactores:mi_disponibilidad' %}" class="btn btn-claro btn-pildora">Limpiar</a>{% endif %}
             </div>
           </form>
         </section>
 
-        <aside class="caja md-vs">
-          <h2 class="md-titulo" style="font-size:1.1rem">Disponibilidad vs. bloqueo</h2>
-          <div class="md-caja ok"><strong>Disponibilidad</strong><p>Indica los horarios en los que puedes recibir asignaciones de simulaciones.</p></div>
-          <div class="md-caja no"><strong>Bloqueo (No disponible)</strong><p>Reserva horas en las que no puedes participar (por ejemplo, clases, trabajo u otros compromisos).</p></div>
-        </aside>
         </div>
 
-        {% if not editando %}
-        <section class="caja" id="atajos">
-          <h2 class="md-titulo" style="font-size:1.1rem">Atajos</h2>
-          <p class="md-sub">Para no armar bloque por bloque. «Libre todo el día» respeta las horas que ya tienes ocupadas; «Ocupada todo el día» y «Vacaciones» no se pueden aplicar a días con simulaciones asignadas.</p>
-          <div class="md-atajos">
-            <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-atajo">
-              {% csrf_token %}
-              <div><label for="atajo-fecha">Un día</label><input type="date" id="atajo-fecha" name="fecha" required></div>
-              <div class="md-acciones">
-                <button type="submit" name="accion" value="libre_dia" class="btn btn-claro btn-pildora">Libre todo el día</button>
-                <button type="submit" name="accion" value="ocupada_dia" class="btn btn-claro btn-pildora">Ocupada todo el día</button>
-              </div>
-            </form>
-            <form method="post" action="{% url 'simulactores:atajo_disponibilidad' %}" class="md-atajo">
-              {% csrf_token %}
-              <input type="hidden" name="accion" value="vacaciones">
-              <div class="md-campos" style="grid-template-columns: repeat(2, 1fr)">
-                <div><label for="vac-desde">Vacaciones desde</label><input type="date" id="vac-desde" name="fecha" required></div>
-                <div><label for="vac-hasta">Hasta</label><input type="date" id="vac-hasta" name="fecha_hasta" required></div>
-              </div>
-              <div class="md-acciones"><button type="submit" class="btn btn-granate btn-pildora">Bloquear vacaciones</button></div>
-            </form>
-          </div>
-        </section>
-        {% endif %}
 
         <script>
+          (function () {
+            var tabs = document.querySelectorAll('.md-tab');
+            tabs.forEach(function (t) {
+              t.addEventListener('click', function () {
+                tabs.forEach(function (o) { o.setAttribute('aria-selected', o === t ? 'true' : 'false'); });
+                document.querySelectorAll('.md-panel').forEach(function (p) { p.hidden = p.dataset.panel !== t.dataset.tab; });
+              });
+            });
+            var fv = document.getElementById('form-varios');
+            if (!fv) return;
+            var fechas = [], oculto = document.getElementById('varios-fechas'), chips = document.getElementById('varios-chips');
+            function modo() { return fv.querySelector('input[name="modo"]:checked').value; }
+            function pintarModo() {
+              var m = modo();
+              fv.querySelectorAll('[data-modo]').forEach(function (e) { e.hidden = e.dataset.modo !== m; });
+              fv.querySelectorAll('[data-modo="rango"] input').forEach(function (i) { i.disabled = m !== 'rango'; });
+              oculto.disabled = m !== 'sueltas';
+            }
+            function pintarChips() {
+              chips.innerHTML = '';
+              fechas.sort().forEach(function (f) {
+                var li = document.createElement('li'), p = f.split('-'), b = document.createElement('button');
+                li.textContent = p[2] + '/' + p[1] + '/' + p[0];
+                b.type = 'button'; b.setAttribute('aria-label', 'Quitar ' + li.textContent); b.textContent = '×';
+                b.addEventListener('click', function () { fechas = fechas.filter(function (x) { return x !== f; }); pintarChips(); });
+                li.appendChild(b); chips.appendChild(li);
+              });
+              oculto.value = fechas.join(',');
+            }
+            document.getElementById('varios-agregar').addEventListener('click', function () {
+              var d = document.getElementById('varios-dia');
+              if (d.value && fechas.indexOf(d.value) === -1) { fechas.push(d.value); pintarChips(); }
+              d.value = ''; d.focus();
+            });
+            fv.querySelectorAll('input[name="modo"]').forEach(function (r) { r.addEventListener('change', pintarModo); });
+            fv.addEventListener('submit', function (e) {
+              if (modo() === 'sueltas' && !fechas.length) { e.preventDefault(); alertaVarios('Agrega al menos una fecha.'); }
+              if (modo() === 'rango' && !document.getElementById('varios-desde').value) { e.preventDefault(); alertaVarios('Elige la fecha inicial.'); }
+            });
+            function alertaVarios(t) {
+              var a = fv.querySelector('.campo-error') || document.createElement('div');
+              a.className = 'campo-error'; a.textContent = t; fv.appendChild(a);
+            }
+            pintarModo();
+          })();
           (function () {
             var f = document.getElementById('form-bloque'), box = document.getElementById('md-previa');
             if (!f) return;
@@ -190,7 +296,7 @@
                       <td>{{ bloque.hora_inicio|time:"H:i" }} - {{ bloque.hora_fin|time:"H:i" }}</td>
                       <td>
                         {% if bloque.tipo_bloque == 'Bloqueado' %}
-                          <span class="estado estado-er"><i></i>Bloqueado</span>
+                          <span class="estado estado-er"><i></i>Ocupado</span>
                         {% else %}
                           <span class="estado estado-ok"><i></i>Disponible</span>
                         {% endif %}
@@ -198,9 +304,9 @@
                       <td class="text-end">
                         <div class="d-inline-flex gap-2">
                           <a href="{% url 'simulactores:editar_disponibilidad' bloque.uuid %}" class="btn btn-sm btn-ver">Editar</a>
-                          <form method="post" action="{% url 'simulactores:eliminar_disponibilidad' bloque.uuid %}" onsubmit="return confirm('¿Eliminar este bloque?');">
+                          <form method="post" action="{% url 'simulactores:eliminar_disponibilidad' bloque.uuid %}" onsubmit="return confirm('{% if bloque.tipo_bloque == 'Bloqueado' %}¿Desbloquear este horario?{% else %}¿Eliminar este bloque?{% endif %}');">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-ver">Eliminar</button>
+                            <button type="submit" class="btn btn-sm btn-ver">{% if bloque.tipo_bloque == 'Bloqueado' %}Desbloquear{% else %}Eliminar{% endif %}</button>
                           </form>
                         </div>
                       </td>
@@ -216,7 +322,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
               </div>
               <strong>No tienes bloques registrados</strong>
-              <p>Agrega tu disponibilidad o bloquea las fechas en las que no puedes trabajar.</p>
+              <p>Agrega tu disponibilidad o marca los días en que estás ocupado.</p>
             </div>
           {% endif %}
         </section>

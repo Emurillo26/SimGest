@@ -99,7 +99,7 @@
                           </td>
                           <td>{% for b in fila.bloques %}<span class="chip-hora">{{ b.hora_inicio|time:"g:i a" }} - {{ b.hora_fin|time:"g:i a" }}</span>{% endfor %}</td>
                           <td>
-                            {% for b in fila.bloqueos %}<div class="compromiso">Bloqueado {{ b.hora_inicio|time:"g:i a" }} - {{ b.hora_fin|time:"g:i a" }}</div>{% endfor %}
+                            {% for b in fila.bloqueos %}<div class="compromiso">Ocupado {{ b.hora_inicio|time:"g:i a" }} - {{ b.hora_fin|time:"g:i a" }}</div>{% endfor %}
                             {% for a in fila.simulaciones %}<div class="compromiso">{{ a.solicitud.numero_solicitud }}: {{ a.solicitud.hora_inicio|time:"g:i a" }} - {{ a.solicitud.hora_fin|time:"g:i a" }}</div>{% endfor %}
                             {% if not fila.bloqueos and not fila.simulaciones %}<span class="text-muted">Sin compromisos</span>{% endif %}
                           </td>
@@ -135,7 +135,7 @@
                       <td>{% for b in fila.bloques %}<span class="chip-hora">{{ b.hora_inicio|time:"g:i a" }}–{{ b.hora_fin|time:"g:i a" }}</span>{% endfor %}</td>
                       <td style="white-space:normal">{% for h in fila.actor.habilidades.all|slice:":2" %}<span class="chip-habilidad">{{ h }}</span>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>
                       <td style="white-space:normal">
-                        {% for b in fila.bloqueos %}<div class="compromiso">Bloqueado {{ b.hora_inicio|time:"g:i a" }} - {{ b.hora_fin|time:"g:i a" }}</div>{% endfor %}
+                        {% for b in fila.bloqueos %}<div class="compromiso">Ocupado {{ b.hora_inicio|time:"g:i a" }} - {{ b.hora_fin|time:"g:i a" }}</div>{% endfor %}
                         {% for a in fila.simulaciones %}<div class="compromiso">{{ a.solicitud.numero_solicitud }}: {{ a.solicitud.hora_inicio|time:"g:i a" }} - {{ a.solicitud.hora_fin|time:"g:i a" }}</div>{% endfor %}
                         {% if not fila.bloqueos and not fila.simulaciones %}<span class="text-muted">Ninguno</span>{% endif %}
                       </td>

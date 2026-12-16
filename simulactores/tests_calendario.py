@@ -219,7 +219,7 @@ class HU36RegistroDisponibilidadTests(BaseCalendario):
         self.client.post(self.url_disp, self.datos(tipo='Bloqueado'))
         mes = f'{self.fecha.year:04d}-{self.fecha.month:02d}'
         r = self.client.get(self.url(mes))
-        self.assertContains(r, 'Bloqueado')
+        self.assertContains(r, 'Ocupado')
         self.assertEqual(self.celda(r, self.fecha)['bloques'][0].tipo_bloque, 'Bloqueado')
 
     def test_el_calendario_solo_muestra_los_bloques_del_actor_autenticado(self):
