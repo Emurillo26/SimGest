@@ -135,7 +135,7 @@
                 <div><dt>Escenario</dt><dd>{{ solicitud.escenario.nombre|default:"Sin proponer" }}</dd></div>
                 <div><dt>Actores requeridos</dt><dd>{{ solicitud.cantidad_interpretes }}</dd></div>
                 <div><dt>Actores asignados</dt><dd>{% for asig in solicitud.actores_vigentes %}{{ asig.actor.usuario.nombre }}{% if asig.cambio_solicitado %} (pidió cambio){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}Ninguno{% endfor %}</dd></div>
-                <div><dt>Fecha y hora del evento</dt><dd>{{ solicitud.fecha_evento }} · {{ solicitud.hora_inicio }} – {{ solicitud.hora_fin }}</dd></div>
+                <div><dt>Fecha y hora del evento</dt><dd>{{ solicitud.fecha_evento|date:"d/m/Y" }} · {{ solicitud.hora_inicio|time:"g:i a" }} – {{ solicitud.hora_fin|time:"g:i a" }}</dd></div>
               </dl>
               <a href="{% url 'simulactores:solicitud_admin_detalle' solicitud.uuid %}" class="btn btn-claro btn-pildora">Ver completa</a>
               {% if solicitud.estado == 'Aprobada' or solicitud.estado == 'Actor Asignado' %}

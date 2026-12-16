@@ -84,7 +84,7 @@
             <p class="caja-sub">Últimos avisos sobre tus solicitudes.</p>
             {% if recientes %}
               <ul class="linea-tiempo-mini">
-                {% for n in recientes %}<li><span class="punto"></span><div><strong>{{ n.mensaje }}</strong><small>{{ n.fecha|date:"d/m/Y H:i" }}</small></div></li>{% endfor %}
+                {% for n in recientes %}<li><span class="punto"></span><div><strong>{{ n.mensaje }}</strong><small>{{ n.fecha|date:"d/m/Y g:i a" }}</small></div></li>{% endfor %}
               </ul>
             {% else %}
               <p class="text-muted mb-0">Todavía no hay actualizaciones.</p>

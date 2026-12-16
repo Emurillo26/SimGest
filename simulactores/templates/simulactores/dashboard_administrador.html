@@ -46,7 +46,7 @@
           <div class="caja-titulo"><h2>Actividad reciente</h2><a href="{% url 'simulactores:bitacora_actividad' %}" class="enlace-flecha">Ver bitácora</a></div>
           {% if actividad %}
             <ul class="linea-tiempo-mini">
-              {% for a in actividad %}<li><span class="punto"></span><div><strong>{{ a.accion }}{% if a.usuario %} · {{ a.usuario.nombre }}{% endif %}</strong><small>{{ a.fecha|date:"d/m/Y H:i" }}</small></div></li>{% endfor %}
+              {% for a in actividad %}<li><span class="punto"></span><div><strong>{{ a.accion }}{% if a.usuario %} · {{ a.usuario.nombre }}{% endif %}</strong><small>{{ a.fecha|date:"d/m/Y g:i a" }}</small></div></li>{% endfor %}
             </ul>
           {% else %}<p class="text-muted mb-0">Todavía no hay actividad registrada.</p>{% endif %}
         </article>

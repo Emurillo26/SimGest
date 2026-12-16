@@ -19,7 +19,7 @@ class HU42DetalleHorasTests(BasePagos):
         a = self.ejecutada(hora=9)
         r = self.client.get(self.url())
         self.assertEqual(r.status_code, 200)
-        for texto in (a.solicitud.numero_solicitud, '05/11/2026', '09:00', '10:00',
+        for texto in (a.solicitud.numero_solicitud, '05/11/2026', '9:00 a.m.', '10:00 a.m.',
                       '1,00 h', '₡2.500,00', '₡5.000,00'):
             self.assertContains(r, texto)
 
@@ -28,8 +28,8 @@ class HU42DetalleHorasTests(BasePagos):
         a.hora_inicio_real, a.hora_fin_real = datetime.time(9, 15), datetime.time(10, 45)
         a.save()
         r = self.client.get(self.url())
-        self.assertContains(r, '09:15')
-        self.assertContains(r, '10:45')
+        self.assertContains(r, '9:15 a.m.')
+        self.assertContains(r, '10:45 a.m.')
         self.assertContains(r, '1,50 h')
 
     def test_suma_horas_y_usa_la_tarifa_vigente_en_cada_fecha(self):

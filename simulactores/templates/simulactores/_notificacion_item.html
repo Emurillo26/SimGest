@@ -4,7 +4,7 @@
   </span>
   <div class="notif-cuerpo">
     <p class="notif-mensaje">{{ notificacion.mensaje }}</p>
-    <span class="notif-meta">{{ notificacion.fecha|date:"d/m/Y H:i" }}{% if not notificacion.leido %} · No leída{% endif %}</span>
+    <span class="notif-meta">{{ notificacion.fecha|date:"d/m/Y g:i a" }}{% if not notificacion.leido %} · No leída{% endif %}</span>
     {% if notificacion.correo_enviado is False %}
       <div><span class="notif-aviso">El aviso por correo no pudo enviarse; queda disponible aquí.</span></div>
     {% endif %}

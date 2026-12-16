@@ -59,8 +59,8 @@
                   <tr>
                     <td class="fw-semibold">{{ fila.solicitud.numero_solicitud }}</td>
                     <td>{{ fila.solicitud.fecha_evento|date:"d/m/Y" }}</td>
-                    <td>{{ fila.inicio|time:"H:i" }}</td>
-                    <td>{{ fila.fin|time:"H:i" }}</td>
+                    <td>{{ fila.inicio|time:"g:i a" }}</td>
+                    <td>{{ fila.fin|time:"g:i a" }}</td>
                     <td>{{ fila.desglose.horas|floatformat:2 }} h</td>
                     <td>{{ fila.desglose.preparacion|floatformat:0 }} h</td>
                     <td>{{ fila.desglose.horas_pago|floatformat:2 }} h</td>

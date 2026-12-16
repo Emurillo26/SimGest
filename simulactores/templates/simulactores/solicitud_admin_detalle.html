@@ -111,7 +111,7 @@
                 <tr>
                   <td><div class="actor-mini">{% avatar a.actor.usuario 'avatar-mini' %}<div><strong>{{ a.actor.usuario.nombre }}</strong>{% if a.excepcion_manual %}<small>Excepción manual{% if a.motivo_excepcion %}: {{ a.motivo_excepcion }}{% endif %}</small>{% endif %}{% if a.actor.usuario.telefono %}<small>Tel. {{ a.actor.usuario.telefono }}</small>{% endif %}</div></div></td>
                   <td>{% include 'simulactores/_estado_badge.html' with estado=a.estado %}</td>
-                  <td>{% if a.cambio_solicitado %}<span class="sd-ok" style="background:#fff3d6;color:#7a4b00">Cambio solicitado</span> {{ a.motivo_cambio }}{% elif a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% elif a.estado == 'Ejecutada' and a.hora_inicio_real %}Horario real: {{ a.hora_inicio_real|time:"H:i" }} – {{ a.hora_fin_real|time:"H:i" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                  <td>{% if a.cambio_solicitado %}<span class="sd-ok" style="background:#fff3d6;color:#7a4b00">Cambio solicitado</span> {{ a.motivo_cambio }}{% elif a.estado == 'Rechazada' and a.motivo_rechazo %}{{ a.motivo_rechazo }}{% elif a.estado == 'Ejecutada' and a.hora_inicio_real %}Horario real: {{ a.hora_inicio_real|time:"g:i a" }} – {{ a.hora_fin_real|time:"g:i a" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -124,7 +124,7 @@
 
         {% for c in cambios_pendientes %}
         <div class="sd-aviso" id="cambio-{{ c.uuid }}" role="group" aria-label="Solicitud de cambio de {{ c.actor.usuario.nombre }}">
-          <span style="flex:1 1 320px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span><strong>{{ c.actor.usuario.nombre }}</strong> pidió dejar esta simulación{% if c.fecha_cambio_solicitado %} ({{ c.fecha_cambio_solicitado|date:"d/m/Y H:i" }}){% endif %}. Motivo: {{ c.motivo_cambio }}</span></span>
+          <span style="flex:1 1 320px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span><strong>{{ c.actor.usuario.nombre }}</strong> pidió dejar esta simulación{% if c.fecha_cambio_solicitado %} ({{ c.fecha_cambio_solicitado|date:"d/m/Y g:i a" }}){% endif %}. Motivo: {{ c.motivo_cambio }}</span></span>
           <form method="post" action="{% url 'simulactores:resolver_cambio_actor' solicitud.uuid c.uuid %}" class="d-flex flex-wrap gap-2 align-items-center">
             {% csrf_token %}
             <input type="text" name="respuesta" class="form-control form-control-sm" maxlength="500" placeholder="Respuesta (opcional)" aria-label="Respuesta al actor" style="min-width:14rem">
@@ -220,7 +220,7 @@
       <section class="caja">
         <div class="sd-titulo"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historial de la solicitud</h2></div>
         <ul class="sd-linea">
-          <li><time>{{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</time>Solicitud creada por {{ solicitud.cliente.nombre }}.</li>
+          <li><time>{{ solicitud.fecha_solicitud|date:"d/m/Y g:i a" }}</time>Solicitud creada por {{ solicitud.cliente.nombre }}.</li>
           {% if solicitud.escenario %}<li><time>Escenario</time>Escenario propuesto: {{ solicitud.escenario.nombre }}.</li>{% endif %}
           {% for a in solicitud.asignaciones.all %}<li><time>Asignación</time>{{ a.actor.usuario.nombre }}: {{ a.get_estado_display }}{% if a.excepcion_manual %} (excepción manual){% endif %}{% if a.estado == 'Rechazada' %} (rechazó la asignación){% endif %}.</li>{% endfor %}
           <li><time>Estado actual</time>{{ solicitud.estado }}{% if solicitud.motivo_cancelacion %} · {{ solicitud.motivo_cancelacion }}{% endif %}</li>
