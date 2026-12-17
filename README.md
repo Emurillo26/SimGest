@@ -14,7 +14,7 @@
 
 **🌐 Sistema en producción: [simulactorescr.com](https://simulactorescr.com)**
 
-**🎥 Video de la demo final: [VER EN YOUTUBE](PEGAR_AQUI_EL_ENLACE_DE_YOUTUBE)**
+**🎥 Video de la demo final: [VER EN YOUTUBE](https://youtu.be/LXJkE_c1rzY)**
 
 </div>
 
